@@ -1736,6 +1736,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 {
     if (!strcmp(cmd, "calm")) { ui.hold = 0; ui.fx_on = 0; ui.fx_held = 0; fx_send(); song_stop(); return 1; }      /* STOP, nothing held, no effect */
     if (!strcmp(cmd, "cpu")) { guard_test = (uint32_t)atoi(a); return 1; }      /* pretend a load, percent */
+    if (!strcmp(cmd, "fxs")) {               /* fxs EFFECTS TRACKS (hex): those effects, on those tracks */
+        ui.fx_on = (uint16_t)strtoul(a, 0, 16);
+        for (int k = 0; k < NFK; k++) ui.fx_rt[k] = (uint8_t)strtoul(b, 0, 16);
+        fx_send(); lim_most[0] = lim_most[1] = 0.0f;
+        return 1;
+    }
     if (strcmp(cmd, "load")) return 0;
     static uint8_t buf[USLOT_BYTES + 1];
     FILE *fp = fopen(b, "rb");
@@ -1753,6 +1759,7 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
 {
     if (!strcmp(what, "dr_pat")) *got = dr_pat;
     else if (!strcmp(what, "glue")) *got = glue; else if (!strcmp(what, "glue_db10")) *got = (int)(glue_gr * 10.0f); else if (!strcmp(what, "side")) *got = (int)(glue_sc * 100.0f + 0.5f);
+    else if (!strcmp(what, "tails_ok")) *got = lim_most[0] > 0.02f && lim_most[0] < 1.0f; else if (!strcmp(what, "mix_ok")) *got = lim_most[1] > 0.05f && lim_most[1] < 1.8f;
     else if (!strcmp(what, "dr_next")) *got = dr_next;
     else if (!strcmp(what, "dr_page")) *got = ui.page == PG_DRUM;
     else if (!strcmp(what, "dr_kick_on")) *got = (int)(dpat[dr_next][DR_BD].on & 0xFFFFu);

@@ -1,0 +1,39 @@
+# many effects on every track: the tails and the mix stay as loud as a song, whatever is on (bits: the white keys; the six tracks)
+wait 2500
+tap PLAY
+wait 300
+tap SEQ
+tapkey b2
+wait 2000
+fxs 40 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs c0 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs d0 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs c2 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs 38 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs c8 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs df 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1
+fxs 18df 3f
+wait 2500
+expect tails_ok 1
+expect mix_ok 1

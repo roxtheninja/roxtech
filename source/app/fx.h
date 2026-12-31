@@ -25,23 +25,25 @@ static float fx_rv[NT] = {1.0f, 1.0f, 0.0f, 1.0f}, fx_dl[NT], fx_dr[NT];
 static float fx_act[NT];                         /* what fx_process needs to know to stand aside */
 
 #define CH_N 1024                           /* chorus and vibrato */
-#define FL_N 256                            /* flanger */
 #define RB_N 4096                           /* rolls, reverse, tape stop: 0.37 s at 11025 Hz */
 #define RB_MAX (2 * RB_N - 4)               /* the same, in 22050 Hz samples */
 /* the pool holds four targets' buffers; the other two live in ordinary RAM */
 static int16_t ch_a[4][CH_N] PLAT_POOL, ch_b[2][CH_N];
-static float fl_a[4][FL_N] PLAT_POOL, fl_b[2][FL_N];
 static int16_t rb_a[4][RB_N] PLAT_POOL, rb_b[2][RB_N];
 static int16_t *const fx_ch[NT] = {ch_a[0], ch_a[1], ch_b[0], ch_b[1], ch_a[2], ch_a[3]};
-static float *const fx_fl[NT] = {fl_a[0], fl_a[1], fl_b[0], fl_b[1], fl_a[2], fl_a[3]};
 static int16_t *const fx_rb[NT] = {rb_a[0], rb_a[1], rb_b[0], rb_b[1], rb_a[2], rb_a[3]};
 
+typedef struct { float ap[4], lp, lp2, hp, hp2, hold, sw, sw2; } fxc_t;      /* one side's memory */
 typedef struct {
-    float ap[2][4], lp[2], lp2[2], hp[2], hp2[2], hold[2], svl[2], svb[2], sw[2], sw2[2], ra[2], ra2[2];
-    float ph, fl_ph, ch_ph, vib, trem, lag, vel, keep;
-    int cnt, chw, flw, rbw, pos, half, still;
+    fxc_t c[2];
+    float ch_ph, cd[2], cdd[2], lag, vel, keep;
+    int cnt, chw, rbw, pos, half, still, same;
 } fxs_t;
 static fxs_t fxs[NT];
+/* what each track has on, worked out with the ramps, so that a sample asks once. The tenth and on read the clock */
+enum { FP_CHORUS = 1, FP_ROLL = 2, FP_STOP = 4, FP_DRIVE = 8, FP_CRUSH = 16, FP_PHASER = 32, FP_LOW = 64, FP_HIGH = 128, FP_SWEEP = 256, FP_GATE = 512 };
+static uint16_t fx_plan[NT];
+static struct { float g8, g16, gp, sw, pha, dpha; } fxt = {.g8 = 1.0f, .g16 = 1.0f, .gp = 1.0f, .pha = 0.55f};      /* the same for every track: worked out once a sample */
 
 #define FRAC(x) ((x) - (float)(int)(x))
 static float flush(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
@@ -52,6 +54,9 @@ static void fx_ramp(void)
 {
     static uint32_t n;
     if (n++ & 31u) return;                   /* every 32 samples is enough (the coefficients below are four times those of every 8) */
+    static float ph;                         /* the phaser's slow turn, a line from one look to the next */
+    wrap1(&ph, 32.0f * 0.35f / SR);
+    fxt.dpha = (0.55f + 0.38f * fm_sin_turns(ph) - fxt.pha) * (1.0f / 32.0f);
     for (int i = 0; i < NT; i++) {
         uint32_t m = fx_mask[i] | (i == T_BREAK ? brk_fx : 0u);
         if (guard >= 3) m &= ~(FB(FX_PHASER) | FB(FX_SWEEP));      /* the guard's last steps: the dearest go, fading, before the sound can break */
@@ -82,12 +87,58 @@ static void fx_ramp(void)
         const float act = fx_dr[i] + sum[i];
         fx_act[i] = act;
         const float *g = fxg[i];
-        fx_idle[i] = act < 0.001f && !fx_am[i][AM_CHORUS] && FXG(FX_CHORUS) < 0.001f && FXG(FX_VIBRATO) < 0.001f && FXG(FX_TAPESTOP) < 0.001f
-                     && FXG(FX_ROLL8) < 0.001f && FXG(FX_ROLL16) < 0.001f && FXG(FX_REVERSE) < 0.001f;
+        fxs_t *s = &fxs[i];
+        uint32_t f = 0;
+        if (fx_am[i][AM_CHORUS]) f |= FP_CHORUS;
+        if (g[FX_ROLL8] > 0.5f || g[FX_ROLL16] > 0.5f || g[FX_REVERSE] > 0.5f) f |= FP_ROLL;
+        if (g[FX_TAPESTOP] > 0.001f) f |= FP_STOP;
+        if (fx_dr[i] > 0.001f) f |= FP_DRIVE;
+        if (g[FX_CRUSH] > 0.001f) f |= FP_CRUSH;
+        if (g[FX_PHASER] > 0.001f) f |= FP_PHASER;
+        if (g[FX_LOWPASS] > 0.001f) f |= FP_LOW;
+        if (g[FX_HIPASS] > 0.001f) f |= FP_HIGH;
+        if (g[FX_SWEEP] > 0.001f) f |= FP_SWEEP;
+        if (g[FX_GATE8] + g[FX_GATE16] + g[FX_PUMP] > 0.001f) f |= FP_GATE;
+        if (f & FP_CHORUS) {                 /* its two delays, a line as well */
+            wrap1(&s->ch_ph, 32.0f * 0.6f / SR);
+            for (int c = 0; c < 2; c++) {
+                const float d = (9.0f + 3.0f * fm_sin_turns(s->ch_ph + (c ? 0.25f : 0.0f))) * (SR / 1000.0f);
+                if (!(fx_plan[i] & FP_CHORUS)) s->cd[c] = d;
+                s->cdd[c] = (d - s->cd[c]) * (1.0f / 32.0f);
+            }
+        }
+        for (int c = 0; c < 2; c++) {        /* what fades for ever stops here */
+            fxc_t *k = &s->c[c];
+            for (int j = 0; j < 4; j++) k->ap[j] = flush(k->ap[j]);
+            if (f & FP_LOW) { k->lp = flush(k->lp); k->lp2 = flush(k->lp2); } else k->lp = k->lp2 = 0.0f;
+            if (f & FP_HIGH) { k->hp = flush(k->hp); k->hp2 = flush(k->hp2); } else k->hp = k->hp2 = 0.0f;
+            k->sw = flush(k->sw); k->sw2 = flush(k->sw2);
+        }
+        fx_plan[i] = (uint16_t)f;
+        fx_idle[i] = !f;
     }
 }
 
-static float ch_read(int i, float back)      /* "back" samples ago, from the chorus buffer */
+/* once a sample, before the tracks: the gates open on the first half, PUMP ducks on every beat and comes back, SWEEP closes and opens over a bar */
+static void fx_time(float t16)
+{
+    uint32_t any = 0;
+    for (int i = 0; i < NT; i++) any |= fx_plan[i];
+    fxt.pha += fxt.dpha;
+    if (any & FP_GATE) {
+        const float f8 = FRAC(t16 * 0.5f), f16 = FRAC(t16), e = fm_clampf(FRAC(t16 * 0.25f) * 1.6f, 0.0f, 1.0f);
+        fxt.g8 = fm_clampf((0.5f - f8) * 30.0f, 0.0f, 1.0f) * fm_clampf(f8 * 60.0f, 0.0f, 1.0f) - 1.0f;
+        fxt.g16 = fm_clampf((0.55f - f16) * 16.0f, 0.0f, 1.0f) * fm_clampf(f16 * 30.0f, 0.0f, 1.0f) - 1.0f;
+        fxt.gp = 0.9f * e * e - 0.9f;
+    }
+    if (any & FP_SWEEP) { const float tr = fm_fabsf(t16 * 0.125f - 1.0f); fxt.sw = 0.02f + 0.55f * tr * tr; }
+}
+
+#define FX_IN static inline __attribute__((always_inline))
+FX_IN float fx_lim(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+FX_IN int16_t fx_s16(float x) { const int32_t v = (int32_t)x; return (int16_t)(v < -32767 ? -32767 : v > 32767 ? 32767 : v); }
+FX_IN float fx_sat(float x) { x = fx_lim(x, -3.0f, 3.0f); return x * (27.0f + x * x) / (27.0f + 9.0f * x * x); }      /* tanh, near enough */
+FX_IN float ch_read(int i, float back)      /* "back" samples ago, from the chorus buffer */
 {
     float p = (float)fxs[i].chw - back + (float)CH_N;
     int k = (int)p;
@@ -95,7 +146,7 @@ static float ch_read(int i, float back)      /* "back" samples ago, from the cho
     return (a + (b - a) * f) * (1.0f / 16000.0f);
 }
 
-static float rb_read(int i, float back)      /* "back" 22050 Hz samples ago, from the half-rate buffer */
+FX_IN float rb_read(int i, float back)      /* "back" 22050 Hz samples ago, from the half-rate buffer */
 {
     float p = (float)fxs[i].rbw - back * 0.5f + (float)(2 * RB_N);
     int k = (int)p;
@@ -103,179 +154,92 @@ static float rb_read(int i, float back)      /* "back" 22050 Hz samples ago, fro
     return (a + (b - a) * f) * (1.0f / 16000.0f);
 }
 
-/* one stereo sample of target i; t16 = position in sixteenths (0..16, with fraction), spb = samples per sixteenth */
-static void fx_process_full(int i, float *l, float *r, float t16, float spb)
+/* one sample of track i, with what its plan says. Both sides, or one when they are the same (two 0). From RAM; it calls nothing */
+static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
 {
-    float *g = fxg[i], x[2], y, mono = 0.5f * (*l + *r);
+    const float *g = fxg[i];
     fxs_t *s = &fxs[i];
-    int roll = FXG(FX_ROLL8) > 0.5f || FXG(FX_ROLL16) > 0.5f || FXG(FX_REVERSE) > 0.5f;
+    const uint32_t f = fx_plan[i];
+    const float mono = 0.5f * (*l + *r);
+    float x[2] = {*l, *r}, gate = 1.0f;
 
-    /* always record, so that rolls and the rest already have sound behind them */
-    if (FXG(FX_VIBRATO) > 0.001f || fx_act[i] > 0.001f || fx_am[i][AM_CHORUS] || FXG(FX_CHORUS) > 0.001f) {          /* the short history only when something reads it */
-        fx_ch[i][s->chw] = (int16_t)(clamp((int32_t)(mono * 16000.0f), -32767, 32767));
-        s->chw = (s->chw + 1) & (CH_N - 1);
-    }
-    if (!roll) {
-        if (s->half ^= 1) s->keep = mono;
-        else {
-            fx_rb[i][s->rbw] = (int16_t)(clamp((int32_t)((mono + s->keep) * 8000.0f), -32767, 32767));
-            s->rbw = (s->rbw + 1) & (RB_N - 1);
-        }
-    }
-
-    float active = fx_act[i];
-    float chorus = (float)fx_am[i][AM_CHORUS] * 0.01f;
-    chorus += (1.0f - chorus) * FXG(FX_CHORUS);
-    if (active + chorus < 0.001f) {
-        s->lag = 0.0f; s->vel = 1.0f; s->pos = 0;
-        return;
-    }
-    x[0] = *l; x[1] = *r;
-
-    if (FXG(FX_VIBRATO) > 0.001f) {
-        wrap1(&s->vib, 5.5f / SR);
-        y = ch_read(i, 70.0f + 55.0f * fm_sin_turns(s->vib));
-        for (int c = 0; c < 2; c++) x[c] += FXG(FX_VIBRATO) * (y - x[c]);
-    }
-    if (roll) {                              /* rolls and reverse: the last piece, repeated in time */
-        int n = (int)(FXG(FX_ROLL16) > 0.5f ? spb : 2.0f * spb);
+    if (f & FP_CHORUS) { fx_ch[i][s->chw] = fx_s16(mono * 16000.0f); s->chw = (s->chw + 1) & (CH_N - 1); }
+    if (f & FP_ROLL) {                       /* rolls and reverse: the last piece, repeated in time */
+        int n = (int)(g[FX_ROLL16] > 0.5f ? spb : 2.0f * spb);
         if (n > RB_MAX) n = RB_MAX;
         if (s->pos >= n) s->pos = 0;
-        float e = fm_clampf((float)s->pos * (1.0f / 64.0f), 0.0f, 1.0f) *
-                  fm_clampf((float)(n - s->pos) * (1.0f / 64.0f), 0.0f, 1.0f);
-        x[0] = x[1] = rb_read(i, FXG(FX_REVERSE) > 0.5f ? (float)(s->pos + 1) : (float)(n - s->pos)) * e;
+        const float e = fx_lim((float)s->pos * (1.0f / 64.0f), 0.0f, 1.0f) * fx_lim((float)(n - s->pos) * (1.0f / 64.0f), 0.0f, 1.0f);
+        x[0] = x[1] = rb_read(i, g[FX_REVERSE] > 0.5f ? (float)(s->pos + 1) : (float)(n - s->pos)) * e;
         s->pos++;
-    } else
+    } else {                                 /* always recorded, so that they already have sound behind them */
         s->pos = 0;
-    if (FXG(FX_TAPESTOP) > 0.001f) {           /* the tape slows down and stops in 0.7 s */
-        s->vel = fm_clampf(s->vel - 1.0f / (0.7f * SR), 0.0f, 1.0f);
-        s->lag = fm_clampf(s->lag + 1.0f - s->vel, 0.0f, (float)RB_MAX);
-        y = rb_read(i, s->lag + 2.0f) * fm_clampf(s->vel * 6.0f, 0.0f, 1.0f);
-        for (int c = 0; c < 2; c++) x[c] += FXG(FX_TAPESTOP) * (y - x[c]);
+        if (s->half ^= 1) s->keep = mono;
+        else { fx_rb[i][s->rbw] = fx_s16((mono + s->keep) * 8000.0f); s->rbw = (s->rbw + 1) & (RB_N - 1); }
+    }
+    if (f & FP_STOP) {                       /* the tape slows down and stops in 0.7 s */
+        s->vel = fx_lim(s->vel - 1.0f / (0.7f * SR), 0.0f, 1.0f);
+        s->lag = fx_lim(s->lag + 1.0f - s->vel, 0.0f, (float)RB_MAX);
+        const float y = rb_read(i, s->lag + 2.0f) * fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
+        x[0] += g[FX_TAPESTOP] * (y - x[0]); x[1] += g[FX_TAPESTOP] * (y - x[1]);
     } else {
         s->lag = 0.0f; s->vel = 1.0f;
     }
-
-    const float pha = FXG(FX_PHASER) > 0.001f ? 0.55f + 0.38f * fm_sin_turns(s->ph) : 0.0f;
-    for (int c = 0; c < 2; c++) {
-        if (fx_dr[i] > 0.001f) x[c] += fx_dr[i] * (fm_tanhf(x[c] * 9.0f) * 0.3f - x[c]);
-        if (FXG(FX_CRUSH) > 0.001f) {          /* fewer bits, fewer samples */
-            if (s->cnt == 0) s->hold[c] = (float)(int)(x[c] * 20.0f) * 0.05f;
-            x[c] += FXG(FX_CRUSH) * (s->hold[c] - x[c]);
+    if (f & FP_GATE) gate = (1.0f + g[FX_GATE8] * fxt.g8) * (1.0f + g[FX_GATE16] * fxt.g16) * (1.0f + g[FX_PUMP] * fxt.gp);
+    for (int c = 0; c <= two; c++) {
+        fxc_t *k = &s->c[c];
+        float v = x[c];
+        if (f & FP_DRIVE) v += fx_dr[i] * (fx_sat(v * 9.0f) * 0.3f - v);
+        if (f & FP_CRUSH) {                  /* fewer bits, fewer samples */
+            if (!s->cnt) k->hold = (float)(int)(v * 20.0f) * 0.05f;
+            v += g[FX_CRUSH] * (k->hold - v);
         }
-        if (FXG(FX_PHASER) > 0.001f) {
-            const float a = pha;
-            y = x[c];
-            for (int j = 0; j < 4; j++) {
-                float o = s->ap[c][j] - a * y;
-                s->ap[c][j] = flush(y + a * o);
-                y = o;
-            }
-            x[c] += FXG(FX_PHASER) * ((x[c] + y) * 0.6f - x[c]);
+        if (f & FP_PHASER) {
+            const float a = fxt.pha;
+            float y = v;
+            for (int j = 0; j < 4; j++) { const float o = k->ap[j] - a * y; k->ap[j] = y + a * o; y = o; }
+            v += g[FX_PHASER] * ((v + y) * 0.6f - v);
         }
+        if (f & FP_LOW) {
+            k->lp += (v - k->lp) * 0.11f; k->lp2 += (k->lp - k->lp2) * 0.11f;
+            v += g[FX_LOWPASS] * (k->lp2 - v);
+        }
+        if (f & FP_HIGH) {
+            k->hp += (v - k->hp) * 0.11f;
+            const float y = v - k->hp;
+            k->hp2 += (y - k->hp2) * 0.11f;
+            v += g[FX_HIPASS] * (2.6f * (y - k->hp2) - v);
+        }
+        if (f & FP_SWEEP) {
+            k->sw += (v - k->sw) * fxt.sw; k->sw2 += (k->sw - k->sw2) * fxt.sw;
+            v += g[FX_SWEEP] * (k->sw2 - v);
+        }
+        x[c] = v * gate;
     }
-    s->cnt = s->cnt >= 4 ? 0 : s->cnt + 1;
-    wrap1(&s->ph, 0.35f / SR);
-    if (FXG(FX_FLANGER) > 0.001f) {
-        float p = (float)s->flw - (45.0f + 38.0f * fm_sin_turns(s->fl_ph)) + (float)FL_N;
-        int k = (int)p;
-        float f = p - (float)k, a = fx_fl[i][k & (FL_N - 1)], z = a + (fx_fl[i][(k + 1) & (FL_N - 1)] - a) * f;
-        fx_fl[i][s->flw] = flush(0.5f * (x[0] + x[1]) + 0.65f * z);
-        s->flw = (s->flw + 1) & (FL_N - 1);
-        for (int c = 0; c < 2; c++) x[c] += FXG(FX_FLANGER) * ((x[c] + z) * 0.65f - x[c]);
-        wrap1(&s->fl_ph, 0.22f / SR);
-    }
-    const float lo = FXG(FX_LOWPASS), hi = FXG(FX_HIPASS);
-    if (lo <= 0.001f) s->lp[0] = s->lp[1] = s->lp2[0] = s->lp2[1] = 0.0f;
-    if (hi <= 0.001f) s->hp[0] = s->hp[1] = s->hp2[0] = s->hp2[1] = 0.0f;
-    for (int c = 0; c < 2; c++) {
-        if (lo > 0.001f) {
-            s->lp[c] = flush(s->lp[c] + (x[c] - s->lp[c]) * 0.11f);
-            s->lp2[c] = flush(s->lp2[c] + (s->lp[c] - s->lp2[c]) * 0.11f);
-            x[c] += lo * (s->lp2[c] - x[c]);
-        }
-        if (hi > 0.001f) {
-            s->hp[c] = flush(s->hp[c] + (x[c] - s->hp[c]) * 0.11f);
-            y = x[c] - s->hp[c];
-            s->hp2[c] = flush(s->hp2[c] + (y - s->hp2[c]) * 0.11f);
-            x[c] += hi * (2.6f * (y - s->hp2[c]) - x[c]);
-        }
-        if (FXG(FX_RADIO) > 0.001f) {          /* a small radio: mids only, pushed */
-            s->ra[c] = flush(s->ra[c] + (x[c] - s->ra[c]) * 0.15f);
-            s->ra2[c] = flush(s->ra2[c] + (x[c] - s->ra2[c]) * 0.5f);
-            y = fm_tanhf((s->ra2[c] - s->ra[c]) * 10.0f) * 0.55f;
-            x[c] += FXG(FX_RADIO) * (y - x[c]);
-        }
-        if (FXG(FX_WAH) > 0.001f) {            /* a band-pass that sweeps on every beat */
-            float f = 0.09f + 0.45f * (0.5f - 0.5f * fm_sin_turns(FRAC(t16 * 0.25f) + 0.25f));
-            s->svl[c] = flush(s->svl[c] + f * s->svb[c]);
-            s->svb[c] = flush(s->svb[c] + f * (x[c] - s->svl[c] - 0.25f * s->svb[c]));
-            x[c] += FXG(FX_WAH) * (s->svb[c] * 1.6f - x[c]);
-        }
-        if (FXG(FX_SWEEP) > 0.001f) {          /* a filter closing and opening over one bar */
-            float tr = fm_fabsf(t16 * 0.125f - 1.0f), f = 0.02f + 0.55f * tr * tr;
-            s->sw[c] = flush(s->sw[c] + (x[c] - s->sw[c]) * f);
-            s->sw2[c] = flush(s->sw2[c] + (s->sw[c] - s->sw2[c]) * f);
-            x[c] += FXG(FX_SWEEP) * (s->sw2[c] - x[c]);
-        }
-    }
-
-    float gate = 1.0f, e;
-    if (FXG(FX_GATE8) + FXG(FX_GATE16) + FXG(FX_PUMP) + FXG(FX_GATE3) + FXG(FX_MUTE) > 0.001f) {   /* in time: gates open on the first half, pump ducks on every beat and comes back */
-        float f8 = FRAC(t16 * 0.5f), f16 = FRAC(t16), fb = FRAC(t16 * 0.25f), f3 = FRAC(t16 * (1.0f / 3.0f));
-        e = fm_clampf((0.5f - f8) * 30.0f, 0.0f, 1.0f) * fm_clampf(f8 * 60.0f, 0.0f, 1.0f);
-        gate *= 1.0f + FXG(FX_GATE8) * (e - 1.0f);
-        e = fm_clampf((0.55f - f16) * 16.0f, 0.0f, 1.0f) * fm_clampf(f16 * 30.0f, 0.0f, 1.0f);
-        gate *= 1.0f + FXG(FX_GATE16) * (e - 1.0f);
-        e = fm_clampf(fb * 1.6f, 0.0f, 1.0f);
-        gate *= 1.0f + FXG(FX_PUMP) * (0.1f + 0.9f * e * e - 1.0f);
-        e = fm_clampf((0.45f - f3) * 30.0f, 0.0f, 1.0f) * fm_clampf(f3 * 60.0f, 0.0f, 1.0f);
-        gate *= 1.0f + FXG(FX_GATE3) * (e - 1.0f);
-        gate *= 1.0f - FXG(FX_MUTE);
-    }
-    if (FXG(FX_TREMOLO) > 0.001f) { wrap1(&s->trem, 6.0f / SR); gate *= 1.0f - FXG(FX_TREMOLO) * (0.45f + 0.45f * fm_sin_turns(s->trem)); }
-    y = FXG(FX_AUTOPAN) > 0.001f ? FXG(FX_AUTOPAN) * 0.9f * fm_sin_turns(FRAC(t16 * 0.25f)) : 0.0f;
-    x[0] *= gate * (1.0f + y);
-    x[1] *= gate * (1.0f - y);
-
-    if (chorus > 0.001f) {
-        wrap1(&s->ch_ph, 0.6f / SR);
-        for (int c = 0; c < 2; c++) {
-            float d = (9.0f + 3.0f * fm_sin_turns(s->ch_ph + (c ? 0.25f : 0.0f))) * (SR / 1000.0f);
-            x[c] = (x[c] + chorus * ch_read(i, d) * gate) / (1.0f + chorus * 0.5f);
-        }
+    if (!two) x[1] = x[0];
+    if (++s->cnt > 4) s->cnt = 0;
+    if (f & FP_CHORUS) {
+        const float m = (float)fx_am[i][AM_CHORUS] * 0.01f, n = 1.0f / (1.0f + m * 0.5f);
+        for (int c = 0; c < 2; c++) { s->cd[c] += s->cdd[c]; x[c] = (x[c] + m * ch_read(i, s->cd[c]) * gate) * n; }
     }
     *l = x[0]; *r = x[1];
 }
 
 /* the common case, a track with nothing on it, costs only the half-rate record that rolls and the rest read later */
-static void fx_process(int i, float *l, float *r, float t16, float spb)
+static void fx_process(int i, float *l, float *r, float spb)
 {
-    if (fx_idle[i]) {                        /* most of the time: only the record that rolls and the rest read later, and not of silence that is already there */
-        fxs_t *s = &fxs[i];
+    fxs_t *s = &fxs[i];
+    const float m = fm_fabsf(*l) + fm_fabsf(*r);
+    if (m > 1e-6f || (fx_plan[i] & (FP_ROLL | FP_STOP))) s->still = 0;
+    else if (s->still < 2 * RB_N + 64) s->still++;
+    else return;                             /* silent for longer than any effect remembers: nothing to work out */
+    if (fx_idle[i]) {
         const float mono = 0.5f * (*l + *r);
-        if (mono > 1e-6f || mono < -1e-6f) s->still = 0; else if (s->still >= 2 * RB_N + 64) return; else s->still++;
         if (s->half ^= 1) s->keep = mono;
         else { fx_rb[i][s->rbw] = (int16_t)(clamp((int32_t)((mono + s->keep) * 8000.0f), -32767, 32767)); s->rbw = (s->rbw + 1) & (RB_N - 1); }
         s->lag = 0.0f; s->vel = 1.0f; s->pos = 0;
         return;
     }
-    float *g = fxg[i];
-    {                                        /* a track that has been silent for longer than any effect remembers: nothing to work out */
-        fxs_t *s = &fxs[i];
-        const float m = fm_fabsf(*l) + fm_fabsf(*r);
-        if (m > 1e-6f || FXG(FX_TAPESTOP) > 0.001f || FXG(FX_ROLL8) > 0.5f || FXG(FX_ROLL16) > 0.5f || FXG(FX_REVERSE) > 0.5f) s->still = 0;
-        else if (s->still < 2 * RB_N + 64) s->still++;
-        else return;
-    }
-    float chorus = (float)fx_am[i][AM_CHORUS] * 0.01f;
-    chorus += (1.0f - chorus) * FXG(FX_CHORUS);
-    if (fx_act[i] + chorus < 0.001f && FXG(FX_VIBRATO) <= 0.001f && !(FXG(FX_ROLL8) > 0.5f || FXG(FX_ROLL16) > 0.5f || FXG(FX_REVERSE) > 0.5f)) {
-        fxs_t *s = &fxs[i]; float mono = 0.5f * (*l + *r);
-        if (s->half ^= 1) s->keep = mono;
-        else { fx_rb[i][s->rbw] = (int16_t)(clamp((int32_t)((mono + s->keep) * 8000.0f), -32767, 32767)); s->rbw = (s->rbw + 1) & (RB_N - 1); }
-        s->lag = 0.0f; s->vel = 1.0f; s->pos = 0;
-        return;
-    }
-    fx_process_full(i, l, r, t16, spb);
+    if (*l == *r) { if (s->same < 4096) s->same++; }      /* the same on both sides for longer than the filters remember: one is enough */
+    else { if (s->same >= 4096) s->c[1] = s->c[0]; s->same = 0; }
+    PLAT_FAR(fx_run)(i, l, r, spb, s->same < 4096);
 }

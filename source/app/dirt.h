@@ -36,3 +36,22 @@ static inline __attribute__((always_inline)) void hot_run(hot_t *h, float *l, fl
     h->mk = 1.0f / hot_s(h->k);
     h->dg = (h->k / (h->env > full ? h->env : full) - h->g) * 0.125f;
 }
+
+/* a sum that may grow past what it is meant for: turned down at once when it does, back in a third of a second, and untouched under "top" */
+typedef struct { float pk, env, g, dg; uint32_t n; } lim_t;
+#ifdef PLAT_HOST
+static float lim_most[2];                    /* for the tests: the loudest that came out of the tails and of the mix */
+#endif
+#define WET_TOP 0.75f
+#define MIX_TOP 1.45f
+static inline __attribute__((always_inline)) void lim_run(lim_t *h, float *l, float *r, float top)
+{
+    const float a = fm_fabsf(*l), b = fm_fabsf(*r), m = a > b ? a : b, g = h->g += h->dg;
+    if (m > h->pk) h->pk = m;
+    *l *= g; *r *= g;
+    if (++h->n & 7u) return;
+    h->env *= 0.9989f;
+    if (h->pk > h->env) h->env = h->pk < 99.0f ? h->pk : 99.0f;      /* (what is not a number is not greater) */
+    h->pk = 0.0f;
+    h->dg = ((h->env > top ? top / h->env : 1.0f) - g) * 0.125f;
+}

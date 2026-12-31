@@ -1117,6 +1117,7 @@ static void engine_frame(float *outl, float *outr)
         t16 = free16;
     }
     fx_ramp();
+    fx_time(t16);
     float bl = b, br = b, gl = dk + drl, gr = dk + drr;
     mod_run(MB_BREAK, &bl, &br); mod_run(MB_BASS, &ql, &qr); mod_run(MB_DRUM, &gl, &gr);
     float lyr[5] = {0.0f};                   /* LAYERS: a track like the others, before the reverb and the kick's gap */
@@ -1127,7 +1128,7 @@ static void engine_frame(float *outl, float *outr)
     }
     float *ch[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&gl, &gr}, {&lyr[0], &lyr[1]}};
     for (int i = 0; i < NT; i++) {
-        fx_process(i, ch[i][0], ch[i][1], t16, spb);
+        fx_process(i, ch[i][0], ch[i][1], spb);
         const int look = !((slow + (uint32_t)i) & 15u);
         if (look || !eq_rest[i]) eq_process(i, ch[i][0], ch[i][1]);
         if (look || !dj_rest[i]) dj_process(i, ch[i][0], ch[i][1]);
@@ -1190,13 +1191,21 @@ static void engine_frame(float *outl, float *outr)
     const float side = glue_side(dk, bl, spb);
     float l = bl * glue_bk + (pl + ql + sl + cl + lyr[0]) * side + gl, r = br * glue_bk + (pr + qr + sr + cr + lyr[1]) * side + gr;
     const float up = live_build(&l, &r);                     /* the tails go on when it cuts */
-    l += (e * 0.7f + wl * wet) * side + up; r += (e * 0.7f + wr * wet) * side + up;
+    static lim_t lw = {.g = 1.0f}, lm = {.g = 1.0f};
+    wl = e * 0.7f + wl * wet; wr = e * 0.7f + wr * wet;
+    lim_run(&lw, &wl, &wr, WET_TOP);                         /* REVERB, DELAY and FREEZE on many tracks at once: a tail, not a wall */
+    l += wl * side + up; r += wr * side + up;
     static lfilt_t mf = {.pos = 50.0f};
     lf_run(&mf, (float)lv_filt, &l, &r);
     static float dc[2];                      /* what does not move (a short slice held, a drive) is not sound: out, under 5 Hz */
     dc[0] = flush(dc[0] + (l - dc[0]) * 0.0014f); dc[1] = flush(dc[1] + (r - dc[1]) * 0.0014f);
     l -= dc[0]; r -= dc[1];
     { float mg = sm_v[SM_MAIN] * (1.0f / 70.0f) * glue_run(l, r); l *= mg; r *= mg; }
+    lim_run(&lm, &l, &r, MIX_TOP);                           /* effects on everything add up: no louder than a full song without them */
+#ifdef PLAT_HOST
+    if (fm_fabsf(wl) > lim_most[0]) lim_most[0] = fm_fabsf(wl);
+    if (fm_fabsf(l) > lim_most[1]) lim_most[1] = fm_fabsf(l);
+#endif
     *outl = l / (1.0f + 0.25f * fm_fabsf(l));
     *outr = r / (1.0f + 0.25f * fm_fabsf(r));
     if (st.playing) {
