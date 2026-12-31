@@ -85,9 +85,9 @@ page("DRUMS", "Two industrial kits, sound by sound", f"""
 {knobs(("THIS SOUND", ["Level", "Tune", "Decay", "Filter"]), ("SEL: ALL", ["Level", "Filter", "Reverb", "BPM"]))}""")
 
 page("LOOPS", "Slices under your fingers", f"""
-{two(img("loops"), "<p>Play the loop with your fingers. It keeps its pitch at any tempo. The lane that lights up is the slice you hear.</p>" + rows(("White, a tap", "Plays that slice, and the loop goes on from there until the next bar"), ("White, held", "The slice repeats, and knobs 1–4 change that key only"), ("Black, held", "A roll or an effect, while you hold it")), "scr2")}
+{two(img("loops"), "<p>Play the loop with your fingers. It keeps its pitch at any tempo; PITCH moves it, an octave each way, and each version A–D has its own. The lane that lights up is the slice you hear.</p>" + rows(("White, a tap", "Plays that slice, and the loop goes on from there until the next bar"), ("White, held", "The slice repeats, and knobs 1–4 change that key only"), ("Black, held", "A roll or an effect, while you hold it")), "scr2")}
 {keys([""] * 5 + ["*"] + [""] * 10, ["ROLL 1/8", "ROLL 1/16", "ROLL 1/32", "REVERSE", "GLITCH", "HALF", "TAPE", "GATE", "RANDOM", "DUB", "*ERASE"])}
-{knobs(("KEY HELD", ["Loop", "Pitch", "Start", "Mode"]), ("KNOBS", ["Level", "Filter", "Chaos", "BPM"]), ("WITH SEL", ["Drive", "Reverb", "Delay", "Chorus"]))}
+{knobs(("KEY HELD", ["Loop", "Pitch", "Start", "Mode"]), ("KNOBS", ["Level", "Filter", "Chaos", "Pitch"]), ("WITH SEL", ["Drive", "Reverb", "Delay", "Chorus"]))}
 {rows(("PRESETS", "The six loops, and your own"), ("ALGORITHM", "Snap: slices wait for 1/16, 1/8 or nothing. With a key held: its fade"), ("SELECT", "Length of the take: 1, 2 or 4 bars. With SEL: a fill"))}
 {rows(("COBALT 132", "Four on the floor, dry and tight"), ("CESIUM 134", "Broken kick, metal"), ("RADON 138", "Broken, with a deep hole in it"), ("THORIUM 145", "Two bars, restless"), ("POLONIUM 128", "Rolling, slow, heavy"), ("PLUTONIUM 145", "Two bars, half-time weight"), cls="tight col2")}
 <p class="small">Modes: loop, ping-pong, reverse, one shot. SEL with a key held puts it back as it was. Black 11, held, erases the take as it passes. Chaos rearranges the loop by itself; past the middle it adds rolls.</p>""")

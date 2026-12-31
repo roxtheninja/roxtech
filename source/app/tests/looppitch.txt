@@ -1,0 +1,32 @@
+# LOOPS, knob 4: the whole loop's pitch, a version's own, saved with the project
+wait 2500
+tap HOME
+tap HOME
+expect page 0
+expect brk_tr 0
+turn K4 1
+turn K4 1
+turn K4 1
+expect brk_tr 3
+wait 1200
+shot loop-pitch
+press SEL
+turn K4 5
+release SEL
+expect brk_tr 3
+tap SEQ
+tapkey w1
+tap SEQ
+expect brk_tr 0
+tap SEQ
+tapkey w0
+tap SEQ
+expect brk_tr 3
+tap PLAY
+wait 2000
+tap PLAY
+tap SAVE
+wait 800
+reboot
+wait 2500
+expect brk_tr 3

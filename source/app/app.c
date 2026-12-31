@@ -704,8 +704,8 @@ static int eng_of(uint8_t pg) { return pg == PG_BREAK ? E_BREAK : pg == PG_PAD ?
 static int eng_stepping(void) { int e = eng_of(ui.page); return e >= 0 && (eng_steps >> e & 1u); }
 
 typedef struct { const char *name; volatile uint8_t *v; } knob_t;
-static const knob_t EK[3][2][4] = {          /* the knobs, and with SEL; no value: the tempo */
-    {{{"LEVEL", &st.brk_vol}, {"FILTER", &st.djf[T_BREAK]}, {"CHAOS", &st.vary}, {"BPM", 0}},
+static const knob_t EK[3][2][4] = {          /* the knobs, and with SEL; no value: the loop's pitch, which has a place a version (VS) */
+    {{{"LEVEL", &st.brk_vol}, {"FILTER", &st.djf[T_BREAK]}, {"CHAOS", &st.vary}, {"PITCH", 0}},
      {{"DRIVE", &fx_am[T_BREAK][AM_DRIVE]}, {"REVERB", &fx_am[T_BREAK][AM_REVERB]}, {"DELAY", &fx_am[T_BREAK][AM_DELAY]}, {"CHORUS", &fx_am[T_BREAK][AM_CHORUS]}}},
     {{{"LEVEL", &st.pad_vol}, {"SCATTER", &shape[SH_SCAT]}, {"MUTATE", &shape[SH_MUT]}, {"DIRT", &dirt[DT_SYNTH]}},
      {{"DECAY", &shape[SH_DEC]}, {"BITE", &shape[SH_BITE]}, {"REVERB", &fx_am[T_PAD][AM_REVERB]}, {"DELAY", &fx_am[T_PAD][AM_DELAY]}}},
@@ -1003,10 +1003,16 @@ static void midi_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t d4)
 }
 static void snap_turn(int32_t d) { static const char *const N[3] = {"OFF", "1/16", "1/8"}; brk_snap = (uint8_t)clamp((int32_t)brk_snap + (d > 0 ? 1 : -1), 0, 2); app_say("SNAP", N[brk_snap]); }
 static void bass_grid(int32_t d) { VS(V_BASS).rate = (uint8_t)clamp((int32_t)VS(V_BASS).rate + (d > 0 ? 1 : -1), 0, 3); app_say("NOTES GO", QBN[VS(V_BASS).rate]); }
+static SMALL void tr_turn(int e, int32_t d)  /* a version's pitch: semitones for the loop, notes of the scale for the others */
+{
+    char v[8];
+    const int32_t t = clamp(VS(e).tr + (d > 0 ? 1 : -1), -12, 12);
+    VS(e).tr = (int8_t)t; v[0] = t < 0 ? '-' : '+'; num(v + 1, t < 0 ? -t : t); app_say("PITCH", v);
+    cur_chord = e == E_PAD ? -1 : cur_chord;
+}
 static SMALL void seq_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t d4)
 {
     const int e = ui.seq_to;
-    char v[8];
     if (alt) {
         knob(d1, &dr_swing, "SWING");
         if (d2 && (d2 > 0) != seq_is_on(e)) seq_toggle(e);
@@ -1019,11 +1025,7 @@ static SMALL void seq_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t
     else if (d2 && e == E_PAD) { VS(e).rate = (uint8_t)clamp((int32_t)VS(e).rate + (d2 > 0 ? 1 : -1), 0, 3); app_say("SOUNDS GO", QTN[VS(e).rate]); }
     else if (d2 && e == E_BASS) bass_grid(d2);
     else if (d2) { VS(e).rate = (uint8_t)clamp((int32_t)VS(e).rate + (d2 > 0 ? 1 : -1), 0, 5); app_say("STEP", RN[VS(e).rate]); }
-    if (d3) {
-        const int32_t t = clamp(VS(e).tr + (d3 > 0 ? 1 : -1), -12, 12);
-        VS(e).tr = (int8_t)t; v[0] = t < 0 ? '-' : '+'; num(v + 1, t < 0 ? -t : t); app_say("PITCH", v);
-        cur_chord = e == E_PAD ? -1 : cur_chord;
-    }
+    if (d3) tr_turn(e, d3);
     if (d4) tempo_turn(d4);
 }
 static void eng_clear(int e)                 /* SEL + REC; again: what was there comes back */
@@ -1462,7 +1464,7 @@ static SMALL void input_run(void)
         for (int i = 0; i < 4; i++) {
             const knob_t *q = &EK[eng][alt][i];
             if (!d[i]) continue;
-            if (!q->v) tempo_turn(d[i]);
+            if (!q->v) tr_turn(E_BREAK, d[i]);
             else if (q->v == &st.djf[T_BREAK]) dj_knob(d[i], T_BREAK, "FILTER");
             else knob(d[i], q->v, q->name);
         }
@@ -1760,6 +1762,7 @@ static int bt_note(int k) { const int i = bl_at(&bul[0], k); return i < 0 ? BU_N
 int app_expect(const char *what, int *got)   /* the drums, for the tests */
 {
     if (!strcmp(what, "dr_pat")) *got = dr_pat;
+    else if (!strcmp(what, "brk_tr")) *got = VS(V_BREAK).tr;
     else if (!strcmp(what, "glue")) *got = glue; else if (!strcmp(what, "glue_db10")) *got = (int)(glue_gr * 10.0f); else if (!strcmp(what, "side")) *got = (int)(glue_sc * 100.0f + 0.5f);
     else if (!strcmp(what, "tails_ok")) *got = lim_most[0] > 0.02f && lim_most[0] < 1.0f; else if (!strcmp(what, "mix_ok")) *got = lim_most[1] > 0.05f && lim_most[1] < 1.8f;
     else if (!strcmp(what, "dr_next")) *got = dr_next;

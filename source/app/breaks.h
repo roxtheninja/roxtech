@@ -109,7 +109,7 @@ static float break_frame(float spb)
         open_ = !btk.only;
     }
     if (!play && slice < 0) { brk_busy = fm_fabsf(res) > 0.0002f; res += jump ? last : 0.0f; res *= 0.985f; last = 0.0f; return res; }
-    if (fill_on && slice < 0) { last = fill_read(spb, (clock + brk_off) % n16, x, n16, src); return last; }
+    if (fill_on && slice < 0) { last = fill_read(spb, (clock + brk_off) % n16, x, n16, src, ra); return last; }
     brk_busy = 1;
 
     /* ---- where it is read */
@@ -171,10 +171,11 @@ static float break_frame(float spb)
         const uint32_t at = now % n16;
         brk_src = (uint8_t)at; brk_key = (uint8_t)(at * 16u / n16);
         brk_ph = (uint8_t)((n16 > 16u ? (float)(at & 1u) * 0.5f + x / spb * 0.5f : x / spb) * 255.0f);
-        b = read_way((float)at * src, src * ra, x * ra, now_rev);
+        const float ps = ra > 1.0f ? src : src * ra;                /* higher: its own sixteenth, sooner over, and its end held while it fades; never the next hit */
+        b = read_way((float)at * src, ps, x * ra, now_rev);
         if (x < 36.0f) {                         /* crossfade from the sixteenth before; the hits begin 40 samples in, whole (tools/grid_breaks.py) */
             const float w = x / 36.0f;
-            b = b * w + read_way((float)(prev % n16) * src, src * ra, (spb + x) * ra, prev_rev) * (1.0f - w);
+            b = b * w + read_way((float)(prev % n16) * src, ps, (spb + x) * ra, prev_rev) * (1.0f - w);
         }
         og += ((open_ ? 1.0f : 0.0f) - og) * 0.02f;
         b *= og;

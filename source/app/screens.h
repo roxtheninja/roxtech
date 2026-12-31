@@ -100,13 +100,14 @@ static int32_t title(int32_t y, const char *s)          /* the flask and a name;
     ps_text(22 - in, y - 1, &FONT_S, s, INK);
     return 22 + ps_w(&FONT_S, s);
 }
+#define PLUS 1000                            /* a figure with its sign is shown as PLUS and it */
 static SMALL void dial_col(int i, int32_t y, const char *nm, int32_t v, int32_t show, int mid, uint16_t c)      /* a knob: its name, its figure (show, -1 none) as bright as it is high, and a star on its line. v 0..1000 */
 {
     const int32_t x = 6 + i * 59, w = 51, at = v * (w - 1) / 1000, z = mid ? w / 2 : 0;
     const uint32_t t = (uint32_t)(mid ? (v > 500 ? v - 500 : 500 - v) * 2 : v) * 32u / 1000u;
     char q[8];
     ps_text(x, y, &FONT_XS, nm, c);
-    if (show >= 0) { num(q, show); ps_text(x, y + 10, &FONT_S, q, heat(11u + t * 21u / 32u)); }
+    if (show >= 0) { const int32_t s = show - PLUS; if (show < PLUS - 99) num(q, show); else { q[0] = s < 0 ? '-' : '+'; num(q + (s ? 1 : 0), s < 0 ? -s : s); } ps_text(x, y + 10, &FONT_S, q, heat(11u + t * 21u / 32u)); }
     const int32_t b = y + (show >= 0 ? 25 : 17);
     box(x, b, w, 2, DIM0);
     if (mid) box(x + z, b - 2, 1, 6, TFAINT);
@@ -885,7 +886,7 @@ static SMALL void draw_foot(int32_t o)
             const int32_t kv[4] = {li * 100 / (NKL - 1), (q->pitch + 12) * 100 / 24, KSTART(q) * 100 / 15, q->mode * 100 / (NKMODE - 1)};
             KN[i] = i ? LN[i] : kl_name(q->len); v[i] = kv[i];
         }
-        else if (own) { KN[i] = EK[e][sel][i].name; v[i] = EK[e][sel][i].v ? *EK[e][sel][i].v : -1; }
+        else if (own) { KN[i] = EK[e][sel][i].name; v[i] = EK[e][sel][i].v ? *EK[e][sel][i].v : (VS(E_BREAK).tr + 12) * 100 / 24; }
         else if (ui.page == PG_LFO || ui.page == PG_LAY) { const knob_t *q = ui.page == PG_LAY ? &LYK[ui.lay][sel][i] : &MK[ui.mod_to][!sel][i]; KN[i] = q->name; v[i] = *q->v; }
         else if (ui.page == PG_SMP) {
             static const uint8_t A[4] = {AM_REVERB, AM_DELAY, AM_DRIVE, AM_CHORUS};
@@ -912,7 +913,7 @@ static SMALL void draw_foot(int32_t o)
             lk.dial[i] = lk_slow ? to : ease(lk.dial[i], to, 0.45f);
             if (fm_fabsf(lk.dial[i] - to) < 4.0f) lk.dial[i] = to;
         }
-        dial_col(i, 34, bpm ? "BPM" : KN[i], (int32_t)lk.dial[i], bpm ? (int32_t)(st.bpm + 0.5f) : figure ? v[i] : -1, !bpm && is_mid(KN[i]), bpm && st.playing ? HI : SOFT);
+        dial_col(i, 34, bpm ? "BPM" : KN[i], (int32_t)lk.dial[i], bpm ? (int32_t)(st.bpm + 0.5f) : !figure ? -1 : own && !EK[e][sel][i].v ? PLUS + VS(E_BREAK).tr : v[i], !bpm && is_mid(KN[i]), bpm && st.playing ? HI : SOFT);
     }
 }
 

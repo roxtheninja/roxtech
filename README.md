@@ -20,7 +20,8 @@ Everything is in [`source/`](source): the firmware in `source/app`, the sounds i
 
 ## Versions
 
-- **1.5.3**: `source/`, and [Roxtech 1.5.3](Roxtech%201.5.3): LOWPASS and TAPE STOP clean on all the tracks; new lettering
+- **1.6.0**: `source/`, and [Roxtech 1.6.0](Roxtech%201.6.0): the loop's pitch, on its own page
+- **1.5.3**: [Roxtech 1.5.3](Roxtech%201.5.3): LOWPASS and TAPE STOP clean on all the tracks; new lettering
 - **1.5.2**: [Roxtech 1.5.2](Roxtech%201.5.2): effects on many tracks at once no longer break up the sound, and cost less
 - **1.5.1**: [Roxtech 1.5.1](Roxtech%201.5.1): an identity of its own, for The Firmware Hub; it plays and sounds as 1.5.0
 - **1.5.0**: [Roxtech 1.5.0](Roxtech%201.5.0): effects and EQ on the layers; SYNTH and BASS clean by nature, with a DIRT knob

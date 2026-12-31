@@ -505,7 +505,7 @@ static uint32_t vary_pick(uint32_t step, uint32_t n16, uint32_t much)
 #define NFILL 5
 static volatile uint8_t fill_req;            /* 1..NFILL: asked for, waiting for the bar line */
 static volatile uint8_t fill_on, fill_kind, fill_next;
-static float fill_read(float spb, uint32_t step, float x, uint32_t n16, float src)
+static float fill_read(float spb, uint32_t step, float x, uint32_t n16, float src, float ra)
 {
     /* K kick, S snare, s soft snare, g ghost, r the snare twice */
     static const char *const F[NFILL] = {"K.S.gggsSsSSg.Ks", "KgKgSgKgKgKgSggS", "S.ggK.sKgKsgS.SS",
@@ -522,7 +522,7 @@ static float fill_read(float spb, uint32_t step, float x, uint32_t n16, float sr
     if (c == 'r') { L = spb * 0.5f; if (x >= L) x -= L; }
     brk_key = (uint8_t)(at * 16u / n16);
     brk_src = (uint8_t)at;
-    return read_at(piece((float)at * src, src, x)) * g * fm_clampf((L - x) / 40.0f, 0.0f, 1.0f);
+    return read_at(piece((float)at * src, ra > 1.0f ? src : src * ra, x * ra)) * g * fm_clampf((L - x) / 40.0f, 0.0f, 1.0f);
 }
 
 /* ---- the bass, synthesised: line 0 hits with the break's kick, the others are two-bar lines on the chord ---- */
