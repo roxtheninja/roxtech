@@ -67,7 +67,7 @@ wait 200
 shot layers2
 release SEL
 tap ENV
-wait 200
+wait 2500
 tap LFO
 wait 600
 shot lfo
@@ -76,7 +76,7 @@ wait 200
 shot env
 release SEL
 tap LFO
-wait 200
+wait 2500
 press SEL
 tap SEQ
 release SEL
