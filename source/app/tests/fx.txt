@@ -1,0 +1,98 @@
+# FX: a white key an effect, the black ones its tracks (bits: 1 break, 2 pads, 4 bass, 8 samples, 16 drums)
+wait 2500
+expect bare 1
+tap PLAY
+tap FX
+expect fx_on 0
+# a tap: on; again: off
+tapkey w5
+expect fx_on 32
+expect fx_rt 17
+tapkey w5
+expect fx_on 0
+# held: only while it is down
+key w5 down
+wait 500
+expect fx_mask_drum 16
+key w5 up
+wait 50
+expect fx_on 0
+expect fx_mask_drum 0
+# held, and its tracks: off the drums, onto the bass; it stays
+key w6 down
+wait 400
+expect fx_rt 11
+tapkey b3
+tapkey b0
+expect fx_rt 26
+wait 100
+shot fx-route
+key w6 up
+wait 50
+expect fx_on 64
+expect fx_mask_drum 32
+# with one hand: the last one touched
+tapkey b3
+expect fx_rt 10
+expect fx_mask_drum 0
+expect fx_on 64
+tapkey b5
+expect fx_rt 31
+tapkey b5
+expect fx_rt 0
+tapkey b1
+expect fx_rt 2
+# kept with the project
+tap PLAY
+tap SAVE
+wait 300
+reboot
+wait 2500
+tap FX
+expect fx_on 64
+tapkey w6
+tapkey w6
+expect fx_rt 2
+# all off
+tapkey b10
+expect fx_on 0
+# opened from an engine, a key is that engine's: LOWPASS on the drums and on nothing else; from the bass, on it too; off there, on in the drums
+press SEL
+tap HOME
+release SEL
+tap HOME
+expect page 8
+tap FX
+tapkey w0
+expect fx_rt 16
+expect fx_on 1
+tap FX
+tap HOME
+tap HOME
+tap HOME
+expect page 7
+tap FX
+tapkey w0
+expect fx_rt 20
+expect fx_on 1
+tapkey w0
+expect fx_rt 16
+expect fx_on 1
+tap FX
+# each sound of the drums its filter
+press SEL
+tap HOME
+release SEL
+tap HOME
+tapkey b1
+turn K4 -4
+expect dr_flt 30
+tapkey b0
+expect dr_flt 50
+tap SAVE
+wait 800
+reboot
+wait 2500
+tap HOME
+tapkey b1
+expect dr_flt 30

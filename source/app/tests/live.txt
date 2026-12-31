@@ -1,0 +1,62 @@
+# LIVE and the mixer. Pages: 9 live, 10 mixer, 4 equalizer
+wait 8300
+expect bare 1
+expect page 9
+shot live-stop.png
+# techno drums, then back at once with SEL + HOME
+tap HOME
+turn PRESET 1
+press SEL
+tap HOME
+release SEL
+expect page 9
+tap PLAY
+wait 2000
+# a mute at once; one with SEL waits for the bar
+tapkey w0
+expect lv_mute 1
+press SEL
+tapkey w2
+release SEL
+expect lv_mute 1
+shot live-wait.png
+wait 1700
+expect lv_mute 5
+expect page 9
+tapkey w0
+tapkey w2
+expect lv_mute 0
+tapkey w5
+expect dr_mute 2
+tapkey w5
+# a build-up of 2 bars (161 BPM: 1.49 s a bar)
+turn SELECT -1
+tapkey w14
+wait 1700
+expect bd_on 3
+wait 900
+shot live-build.png
+wait 3200
+expect bd_on 0
+# called off
+tapkey w12
+wait 1700
+expect bd_on 1
+tapkey w12
+expect bd_on 0
+tap EDIT
+expect page 10
+wait 100
+shot mix.png
+turn K1 -2
+expect brk_vol 72
+tapkey w1
+wait 60
+shot mix-mute.png
+expect lv_mute 2
+tapkey w1
+tap EDIT
+expect page 4
+tap EDIT
+expect page 9
+tap PLAY

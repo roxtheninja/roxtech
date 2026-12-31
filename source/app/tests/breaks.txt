@@ -1,0 +1,118 @@
+# BREAK: slices and black keys, played and recorded. 161 BPM: a sixteenth 93.2 ms, a bar 1490 ms
+wait 2500
+expect bare 1
+tap HOME
+tap HOME
+expect page 0
+expect steps 0
+# stopped: at once; the slice ends by itself
+tapkey w4
+wait 20
+expect brk_key 4
+shot brk-hand
+wait 400
+# held: it loops, and the knobs are that key's
+key w4 down
+wait 100
+turn K1 -1
+expect k4_len 1
+turn K4 1
+expect k4_mode 1
+turn K3 4
+expect k4_start 4
+shot brk-key
+press SEL
+release SEL
+expect k4_len 2
+expect k4_mode 0
+expect k4_start 0
+key w4 up
+expect alt 0
+# playing: on the grid, then the break goes on from there, and back in place at the bar
+tap PLAY
+wait 1520
+tapkey w10
+wait 60
+expect brk_key 10
+wait 300
+expect brk_off >0
+wait 1200
+expect brk_off 0
+# the black keys while they are held
+key b1 down
+wait 200
+expect brk_did 2
+shot brk-roll
+key b1 up
+wait 100
+expect brk_did 0
+tap PLAY
+# REC: what is played, where it is played
+expect bt_hits 0
+tap REC
+wait 1490
+wait 1490
+expect rec 1
+key w6 down
+wait 373
+key w6 up
+wait 1117
+key b3 down
+wait 373
+key b3 up
+tap REC
+expect bt_hits 1
+expect bt_sl 6
+expect bt_cells >3
+expect bt_cells <6
+expect bt_pads >3
+expect bt_pads <6
+shot brk-take
+# and it plays by itself
+wait 1400
+expect brk_key 6
+tap PLAY
+wait 200
+# one bar, four bars
+turn SELECT -1
+expect bt_bars 1
+turn SELECT 1
+turn SELECT 1
+expect bt_bars 4
+turn SELECT -1
+expect bt_bars 2
+# clear and back
+press SEL
+tap REC
+release SEL
+expect bt_hits 0
+press SEL
+tap REC
+release SEL
+expect bt_hits 1
+# erase as it goes round
+tap PLAY
+key b10 down
+wait 3200
+key b10 up
+expect bt_hits 0
+expect bt_pads 0
+tap PLAY
+# as steps, for who wants them
+press SEL
+tap EDIT
+release SEL
+expect steps 1
+tapkey b2
+tapkey w0
+expect brk0 2
+shot brk-steps
+press SEL
+tap EDIT
+release SEL
+tap SAVE
+wait 800
+reboot
+wait 2500
+expect brk0 2
+expect steps 0

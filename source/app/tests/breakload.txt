@@ -1,0 +1,74 @@
+# the break in memory is whole however it was loaded: at power-on, by a song, stopped, while playing, after STOP and from a save
+wait 2500
+expect brk_whole 1
+expect song_1 1
+expect brk_whole 1
+expect song_2 1
+expect brk_whole 1
+expect song_3 1
+expect brk_whole 1
+expect song_4 1
+expect brk_whole 1
+expect song_5 1
+expect brk_whole 1
+expect song_6 1
+expect brk_whole 1
+expect song_7 1
+expect brk_whole 1
+expect song_8 1
+expect brk_whole 1
+expect song_9 1
+expect brk_whole 1
+expect song_10 1
+expect brk_whole 1
+expect song_11 1
+expect brk_whole 1
+expect song_12 1
+expect brk_whole 1
+expect song_1 1
+tap HOME
+tap HOME
+expect page 0
+turn PRESET 1
+wait 60
+expect brk_whole 1
+turn PRESET 1
+wait 60
+expect brk_whole 1
+turn PRESET 1
+wait 60
+expect brk_whole 1
+turn PRESET 1
+wait 60
+expect brk_whole 1
+turn PRESET 1
+wait 60
+expect brk_whole 1
+turn PRESET 1
+wait 60
+expect brk_whole 1
+tap PLAY
+wait 400
+turn PRESET 1
+wait 5200
+expect brk_whole 1
+turn PRESET 1
+wait 5200
+expect brk_whole 1
+turn PRESET 1
+wait 5200
+expect brk_whole 1
+turn PRESET 1
+wait 100
+tap PLAY
+wait 200
+expect brk_whole 1
+wait 900
+tap SAVE
+wait 900
+reboot
+wait 2500
+expect brk_whole 1
+tap PLAY
+wait 500
+expect brk_whole 1

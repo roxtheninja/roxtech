@@ -1,0 +1,91 @@
+# DRUMS. Pages: 9 live, 8 drums. Usage: app/build/host/roxdrum_host app/tests/drums.txt OUTPUT_FOLDER
+wait 2500
+expect bare 1
+expect page 9
+tap HOME
+expect page 8
+shot drums-empty.png
+# black keys choose the sound, white keys its steps
+tapkey b2
+expect dr_trk 2
+tapkey b0
+expect dr_trk 0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+expect dr_kick_on 4369
+# one tap takes it away; a held step stays
+tapkey w4
+expect dr_kick_on 4353
+key w8 down
+wait 600
+key w8 up
+wait 50
+expect dr_kick_on 4353
+# held: K4 the roll, K1 the accent
+key w0 down
+turn K4 1
+turn K1 1
+key w0 up
+wait 50
+expect dr_kick_on 4353
+expect dr_roll0 1
+expect dr_kick_acc 1
+# SEL + step: accent on, off
+press SEL
+tapkey w8
+release SEL
+expect dr_kick_acc 257
+expect page 8
+# the track's length
+turn SELECT -8
+expect dr_len 24
+turn SELECT 8
+# the second bar
+tapkey b8
+expect dr_kick_on2 4353
+tapkey b9
+expect dr_kick_kit 0
+tapkey b9
+# playing, choosing a sound does not play it
+tap PLAY
+wait 1700
+tapkey b1
+expect dr_trk 1
+shot drums-play.png
+press SEL
+tapkey b0
+release SEL
+expect dr_mute 1
+press SEL
+tapkey b0
+release SEL
+# a pattern waits for the bar
+turn PRESET 1
+expect dr_next 1
+expect dr_pat 0
+wait 1900
+expect dr_pat 1
+# a new one, and back
+tapkey b0
+expect dr_kick_on 4369
+turn PRESET 3
+press SEL
+tap PLAY
+release SEL
+shot drums-regen.png
+press SEL
+tap ARP
+release SEL
+key b10 down
+wait 500
+key b10 up
+# the guard: too much to work out, simpler pads at once; back when it is calm
+cpu 95
+wait 300
+expect guard >2
+cpu 30
+wait 5800
+expect guard 0
+tap PLAY

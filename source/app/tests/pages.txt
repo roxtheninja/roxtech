@@ -1,0 +1,61 @@
+# FX, EQ, ENV and LFO on every engine, SEL's second set. mod_to: 0 break 1 pads 2 bass 3 drums. fx_to: 0 break 1 pads 2 bass 3 one-shots 4 drums 5 all
+wait 2500
+expect bare 1
+# from LIVE: FX on all; SEL tapped: the levels
+tap FX
+expect fx_to 5
+tap FX
+tap SEL
+expect alt 1
+turn K2 -5
+expect pad_vol 50
+wait 100
+shot pg-live-alt.png
+tap SEL
+expect alt 0
+# from DRUMS: everything opens on the drums
+tap HOME
+turn PRESET 1
+tap PLAY
+tap FX
+expect fx_to 4
+tapkey w8
+turn K3 10
+wait 1500
+shot pg-fx.png
+tap SEL
+wait 100
+shot pg-fx-alt.png
+tap SEL
+turn SELECT 1
+expect fx_to 5
+tap FX
+tap ENV
+expect mod_to 3
+turn K4 5
+wait 1500
+shot pg-env.png
+turn SELECT 1
+expect mod_to 0
+turn K2 -8
+wait 100
+shot pg-env-brk.png
+tap LFO
+turn SELECT 2
+expect mod_to 2
+turn K1 6
+turn K4 9
+wait 200
+key w5 down
+wait 200
+expect bass_hand 0
+shot pg-lfo.png
+key w5 up
+tap LFO
+tap EDIT
+tap EDIT
+turn SELECT 4
+wait 1300
+shot pg-eq.png
+tap EDIT
+tap PLAY

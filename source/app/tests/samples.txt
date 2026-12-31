@@ -1,0 +1,76 @@
+# ARP: the samples. Page 12. FX and EQ from there open on their channel (3)
+wait 2500
+expect bare 1
+tap ARP
+expect page 12
+tapkey b1
+expect smp 1
+expect smp_on 1
+turn K1 -5
+expect smp_level 50
+turn K2 5
+expect smp_tune 60
+turn K3 -10
+expect smp_len 60
+turn K4 -10
+expect smp_filt 30
+wait 100
+shot smp.png
+tap SEL
+wait 100
+shot smp-alt.png
+tap SEL
+press SEL
+tapkey b1
+release SEL
+expect smp_level 70
+expect smp_len 100
+turn SELECT 3
+expect smp 4
+turn K2 -10
+turn K1 5
+tap FX
+expect fx_to 3
+tap ARP
+expect page 12
+tap ARP
+expect page 9
+# hold, on PADS
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+tapkey b9
+expect hold 1
+expect page 1
+tapkey b9
+expect hold 0
+# recorded with its note
+tap ARP
+tapkey b6
+tapkey b6
+tap REC
+wait 1800
+key w7 down
+wait 200
+key w7 up
+wait 400
+tap REC
+expect loop_tr 3
+tap PLAY
+tap SAVE
+wait 300
+reboot
+wait 1500
+expect loop_tr 3
+tap ARP
+tapkey b4
+expect smp 4
+expect smp_tune 30
+expect smp_level 90
+tap ARP
+tap GLO
+expect leg_fit 0
+tap ARP
+wait 100
+shot leg-arp.png

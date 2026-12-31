@@ -1,0 +1,175 @@
+# BASS: lines played and recorded, as the chords of PADS. 161 BPM: a sixteenth 93.2 ms, a bar 1490 ms
+wait 2500
+expect bare 1
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+expect page 7
+expect steps 0
+expect bass_line 0
+# each key its own note, whatever the pads do
+key w3 down
+wait 60
+expect bass_nt 22
+key w3 up
+wait 30
+expect bs_hand 127
+# a loop from silence, begun by its first note, on a line of its own
+tap REC
+wait 100
+expect pt_rec 1
+expect playing 0
+shot bass-wait
+key w5 down
+wait 300
+expect pt_rec 2
+expect playing 1
+expect bass_line 8
+expect bl_fix 1
+key w5 up
+wait 260
+key w8 down
+wait 180
+key w8 up
+wait 750
+key w5 down
+wait 300
+# a second key while the first is down: a slide
+key w9 down
+wait 280
+shot bass-rec
+key w5 up
+key w9 up
+wait 850
+tap REC
+expect pt_rec 0
+expect bl_bars 2
+expect bl_n 4
+expect bl_at0 0
+expect bl_len0 3
+expect bl_nt0 0
+expect bl_at1 6
+expect bl_len1 2
+expect bl_nt1 5
+expect bl_at2 16
+expect bl_at3 19
+expect bl_nt3 7
+expect bl_fl3 2
+wait 1500
+shot bass-loop
+# the line before: the factory one, and mine again
+press SEL
+tap ARP
+release SEL
+expect bass_line 0
+press SEL
+tap ARP
+release SEL
+expect bass_line 8
+expect bl_n 4
+# clear, and back
+tapkey b10
+expect bl_n 0
+tapkey b10
+expect bl_n 4
+# twice as long
+turn SELECT 1
+expect bl_bars 4
+expect bl_n 8
+turn SELECT -1
+expect bl_bars 2
+# the sounds; accent, octave, slide while held
+tapkey b1
+expect bs_snd 1
+tapkey b3
+expect bs_snd 3
+tap PLAY
+tap REC
+key b4 down
+key b7 down
+key w5 down
+wait 280
+key w5 up
+key b7 up
+key b4 up
+wait 280
+key b5 down
+key w7 down
+wait 280
+key w7 up
+key b5 up
+wait 700
+tap REC
+expect bl_n 2
+expect bl_bars 1
+expect bl_nt0 12
+expect bl_fl0 1
+expect bl_fl1 2
+tap PLAY
+# LONG: taps, each until the next
+press SEL
+turn ALGO 3
+release SEL
+tap REC
+key w5 down
+wait 100
+key w5 up
+wait 1390
+key w3 down
+wait 100
+key w3 up
+wait 1200
+expect bass_nt 22
+tap REC
+expect bl_n 2
+expect bl_bars 2
+expect bl_len0 16
+expect bl_len1 16
+press SEL
+turn ALGO -3
+release SEL
+# made up, always in the scale; two bars
+press SEL
+tap PLAY
+release SEL
+expect bl_n >3
+expect bl_bars 2
+expect bl_nt0 0
+wait 1000
+shot bass-ideas
+# it can follow the pads
+tapkey b8
+expect bl_fix 0
+tapkey b8
+expect bl_fix 1
+tap PLAY
+# kept
+tap SAVE
+wait 800
+reboot
+wait 2500
+expect bl_n >3
+expect bl_nt0 0
+expect bl_fix 1
+expect bs_snd 3
+# a save of 1.5: twelve steps of an eighth, a bar and a half
+save15
+reboot
+wait 2500
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+expect steps 0
+expect bass_line 8
+expect bl_fix 0
+expect bl_bars 2
+expect bl_at0 0
+expect bl_len0 6
+expect bl_at1 10
+expect bl_nt1 7
+expect bl_fl1 3
+expect bl_at2 24
+expect pt_n 8
+expect dr_flt 50

@@ -1,0 +1,38 @@
+# GLUE, the compressor on the whole: on EDIT, SEL + K3. It holds back when the song plays, lets go after, 0 is off, and it is kept
+wait 2500
+expect glue 40
+expect glue_db10 0
+tap PLAY
+wait 6000
+expect glue_db10 >3
+expect side <101
+tap EDIT
+press SEL
+turn K3 15
+release SEL
+expect glue 100
+wait 3000
+expect glue_db10 >15
+shot mix-glue
+tap PLAY
+wait 8000
+expect glue_db10 0
+press SEL
+turn K3 -7
+release SEL
+expect glue 72
+tap SAVE
+wait 1500
+reboot
+wait 2500
+expect glue 72
+tap EDIT
+press SEL
+turn K3 -20
+release SEL
+expect glue 0
+tap PLAY
+wait 3000
+expect glue_db10 0
+expect side 100
+shot mix-off

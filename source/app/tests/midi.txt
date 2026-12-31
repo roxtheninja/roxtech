@@ -1,0 +1,131 @@
+# MIDI: the clock followed and sent, start and stop, the channels. SEL + SEQ
+wait 2500
+expect bare 1
+press SEL
+tap SEQ
+release SEL
+expect page 13
+expect mclock 0
+# a clock comes: 125 BPM, the song still stopped
+clock 40 20
+expect ck_on 1
+expect bpm 125
+shot midi-follow
+# Start: with the next tick, on its bars
+midi FA 00 00
+clock 1 20
+expect playing 1
+clock 400 20
+expect ck_lock 2
+expect ck_err <60
+expect bpm 125
+# 401 ticks: 66 sixteenths and a bit
+expect song16 >65
+expect song16 <68
+# another tempo: 160 BPM is 15.6 ms; 15 ms, 166.7
+clock 300 15
+expect bpm 167
+expect ck_err <60
+expect playing 1
+# Stop
+midi FC 00 00
+wait 30
+expect playing 0
+# Continue from bar 3 (32 sixteenths)
+midi F2 20 00
+midi FB 00 00
+clock 25 15
+expect song16 >34
+expect song16 <38
+# the cable out: it goes on
+wait 700
+expect ck_on 0
+expect playing 1
+expect bpm 167
+wait 2000
+expect playing 1
+tap PLAY
+# joining a master that is already going: at its bar
+clock 24 20
+midi FA 00 00
+clock 100 20
+tap PLAY
+midi FC 00 00
+midi FA 00 00
+clock 50 20
+expect playing 1
+tap PLAY
+expect playing 0
+tap PLAY
+expect ck_join 1
+expect playing 0
+clock 20 20
+expect playing 0
+clock 40 20
+expect playing 1
+expect song16 <22
+expect song16 >15
+expect ck_err <90
+midi FC 00 00
+wait 700
+# by hand, with a clock that has not started: on its ticks
+clock 24 20
+tap PLAY
+expect playing 1
+clock 100 20
+expect ck_lock 1
+expect ck_err <60
+tap PLAY
+wait 700
+# the notes, each engine its channel: bass 2, break 3, drums 10, the pads the rest
+midi 91 2D 60
+wait 20
+expect bs_hand 7
+midi 81 2D 00
+wait 20
+expect bs_hand 127
+midi 92 26 60
+wait 20
+expect slice 2
+midi 82 26 00
+wait 20
+expect slice -1
+midi 95 3C 60
+wait 20
+expect audition >0
+midi 85 3C 00
+wait 20
+expect audition -1
+# SEL: the channels
+turn K3 5
+press SEL
+turn K3 3
+release SEL
+expect chbass 5
+shot midi-channels
+# sending: 24 a beat, Start and Stop
+turn K1 1
+expect mclock 1
+out
+tap PLAY
+wait 100
+expect_out USB FA 00 00
+expect playing 1
+wait 1000
+tap PLAY
+wait 50
+expect_out USB FC 00 00
+shot midi-send
+# what comes is not listened to
+clock 30 20
+expect ck_on 0
+turn K1 1
+expect mclock 2
+turn K1 -2
+tap SEQ
+expect page 9
+# kept, and not while it plays
+wait 1500
+reboot
+wait 2500
+expect chbass 5

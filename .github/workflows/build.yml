@@ -1,0 +1,137 @@
+# Builds ROXTECH for the FM-1 from source/, with fm1-base (the platform) at the commit it was made with. A tag vX.Y.Z also makes the
+# release, with the package and its checksum.
+# The firmware is under "Artifacts" of the run; with Pages on (Settings > Pages > Source: GitHub Actions), the installer is at
+# https://YOUR-NAME.github.io/YOUR-REPOSITORY/
+name: ROXTECH
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roxtech-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The source
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/charlesvestal/fm1-base base
+          git -C base checkout -q a62027dd80f663e1bec8e22662c8343872d76cb8
+          git -C base submodule update -q --init --recursive
+          cp -r source rox && mv base rox/base
+          sed -i "s#^repo = .*#repo = \"https://github.com/$GITHUB_REPOSITORY\"#; s#^install = .*#install = \"https://github.com/$GITHUB_REPOSITORY\"#" rox/app/fm1.toml
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d   # v10.4.0
+        with:
+          enable-cache: false
+
+      - name: ffmpeg (for the samples)
+        run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+
+      - name: Python packages (uv.lock)
+        working-directory: rox/base
+        run: uv sync --frozen --group extras
+
+      - name: JieLi toolchain and SDK files
+        working-directory: rox
+        run: base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+
+      - name: Build
+        working-directory: rox
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' app/app.h)
+          make() { base/.venv/bin/python base/tools/build.py app --release "$v" 2>&1 | tee -a ../build.log; }
+          cp app/loader/ldr_screen.c base/bsp/loader/ldr_screen.c      # what the FM-1 shows while it is installed
+          if ! make; then
+            echo "::warning::Again, with the plain install screen"
+            git -C base/bsp checkout -q -- loader/ldr_screen.c
+            make
+          fi
+          ls -la app/build/*.fwsc
+
+      - name: The build's messages, if it stopped
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roxtech-firmware
+          path: rox/app/build/*.fwsc
+          if-no-files-found: error
+
+      - name: The installer's site
+        working-directory: rox
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' app/app.h)
+          mkdir -p app/build && rm -rf app/build/emu && cp -r prebuilt/emu app/build/emu
+          base/.venv/bin/python base/tools/make_site.py app "$(ls app/build/*.fwsc | head -1)" "$v" ../_site
+          [ ! -f docs/ROXTECH-manual.pdf ] || cp docs/ROXTECH-manual.pdf ../_site/
+          mkdir -p ../_site/manual
+          echo '<!DOCTYPE html><meta charset="utf-8"><title>ROXTECH manual</title><meta http-equiv="refresh" content="0;url=../ROXTECH-manual.pdf"><a href="../ROXTECH-manual.pdf">The manual</a>' > ../_site/manual/index.html
+
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3.0.1
+        with:
+          path: _site
+
+  site:
+    if: github.ref_type == 'branch' && !github.event.repository.private      # Pages of a private repository needs a paid plan
+    needs: firmware
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: firmware
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: roxtech-firmware
+          path: out
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' source/app/app.h)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::the tag is $GITHUB_REF_NAME, the source is $v"; exit 1; }
+          cd out && f=$(ls *.fwsc) && [ "$(ls *.fwsc | wc -l)" = 1 ] && sha256sum "$f" > SHA256SUMS.txt && cd ..
+          # the release may have been written by hand already, which is what made the tag
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/ROXTECH-manual.pdf --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/ROXTECH-manual.pdf --repo "$GITHUB_REPOSITORY" --verify-tag --title "ROXTECH $v" --notes-file "Roxtech $v/README.md"

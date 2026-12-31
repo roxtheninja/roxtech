@@ -1,0 +1,94 @@
+# SAVE: six projects
+wait 2500
+expect bare 1
+expect proj 1
+tap HOME
+tapkey b1
+tapkey w0
+tapkey w5
+expect snare_on 33
+expect dirty 1
+tap SAVE
+wait 800
+expect dirty 0
+expect proj 1
+# kept on 3 too: SAVE held, the third black key
+press SAVE
+wait 50
+expect pj 1
+tapkey b2
+wait 100
+shot projects
+release SAVE
+wait 100
+expect pj 0
+expect proj 3
+expect dirty 0
+# changed, and 1 opened: it asks first
+tapkey w8
+expect snare_on 289
+press SAVE
+tapkey w0
+wait 60
+expect proj 3
+tapkey w0
+wait 100
+release SAVE
+expect proj 1
+expect snare_on 33
+expect dirty 0
+# 3 as it was kept
+press SAVE
+tapkey w2
+wait 100
+release SAVE
+expect proj 3
+expect snare_on 33
+# an occupied one is not written over at once
+press SAVE
+tapkey b0
+wait 60
+expect proj 3
+release SAVE
+# an empty one: a new project there
+press SAVE
+tapkey w4
+wait 100
+release SAVE
+expect proj 5
+expect snare_on 0
+# while it plays: at STOP
+press SAVE
+tapkey w2
+release SAVE
+wait 200
+expect proj 3
+tap PLAY
+wait 300
+press SAVE
+tapkey w0
+wait 60
+release SAVE
+expect proj 3
+expect playing 1
+tap PLAY
+wait 900
+expect proj 1
+expect snare_on 33
+# the last one used comes back
+press SAVE
+tapkey w2
+wait 60
+release SAVE
+expect proj 3
+reboot
+wait 2500
+expect proj 3
+expect snare_on 33
+# a write that fails leaves the copy before
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME

@@ -1,0 +1,18 @@
+# Breaks, pads, one-shots. Usage: app/build/host/roxdrum_host app/tests/demo.txt OUTPUT_FOLDER
+wait 8300
+shot live.png
+tap HOME
+tap HOME
+wait 900
+shot break.png
+tap HOME
+wait 400
+shot pad.png
+key w0 down
+wait 800
+shot pad-play.png
+key w0 up
+tap HOME
+tap SEQ
+wait 300
+shot pad-seq.png

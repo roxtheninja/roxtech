@@ -1,0 +1,33 @@
+# what is saved comes back at power-on. Pages as in live.txt
+wait 8300
+expect bare 1
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+turn PRESET 1
+press SEL
+tap EDIT
+release SEL
+key w0 down
+turn K1 1
+turn K3 1
+key w0 up
+expect bass_line 8
+expect bass_n0 2
+tap HOME
+tap HOME
+turn PRESET 3
+tapkey b9
+wait 200
+tap SAVE
+wait 500
+reboot
+wait 8500
+expect page 9
+expect dr_next 3
+expect dr_kick_kit 0
+expect bass_line 8
+expect bass_n0 2
+expect bass_f0 1
+expect lv_mute 0

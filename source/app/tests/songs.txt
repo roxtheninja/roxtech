@@ -1,0 +1,112 @@
+# the twelve dark songs: what an empty FM-1 starts with, and each new project
+wait 2500
+expect song 0
+expect bpm 132
+expect playing 0
+expect proj 1
+shot song-live
+tap PLAY
+wait 2560
+expect cur_deg >-1
+expect bass_nt >0
+expect pads_on >0
+tap PLAY
+wait 900
+press SEL
+tap SAVE
+release SEL
+expect song 1
+expect bpm 138
+press SEL
+tap SAVE
+release SEL
+expect song 2
+expect bpm 145
+press SEL
+tap SAVE
+release SEL
+expect song 3
+expect bpm 134
+press SEL
+tap SAVE
+release SEL
+expect song 4
+expect bpm 128
+press SEL
+tap SAVE
+release SEL
+expect song 5
+expect bpm 145
+press SEL
+tap SAVE
+release SEL
+expect song 6
+expect bpm 126
+press SEL
+tap SAVE
+release SEL
+expect song 7
+expect bpm 130
+press SEL
+tap SAVE
+release SEL
+expect song 8
+expect bpm 140
+press SEL
+tap SAVE
+release SEL
+expect song 9
+expect bpm 136
+press SEL
+tap SAVE
+release SEL
+expect song 10
+expect bpm 142
+press SEL
+tap SAVE
+release SEL
+expect song 11
+expect bpm 150
+press SEL
+tap SAVE
+release SEL
+expect song 12
+expect pt_n 0
+expect bl_n 0
+# SAVE held: PRESETS goes through them
+press SAVE
+wait 100
+turn PRESET 1
+expect song 0
+turn PRESET 1
+expect song 1
+turn PRESET -1
+expect song 0
+shot song-projects
+release SAVE
+wait 900
+expect proj 1
+# not saved: the same song is there after power-off
+reboot
+wait 2500
+expect song 0
+expect bpm 132
+# an empty place opens with its own
+press SAVE
+wait 300
+key w3 down
+wait 60
+key w3 up
+release SAVE
+expect proj 4
+expect song 3
+expect bpm 134
+# kept, and back after power-off
+tap SAVE
+wait 900
+reboot
+wait 2500
+expect proj 4
+expect bpm 134
+expect pt_n 2
+expect bl_n >2

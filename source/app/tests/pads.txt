@@ -1,0 +1,300 @@
+# PADS: chords played and recorded. 161 BPM: a sixteenth 93.2 ms, a bar 1490 ms
+wait 2500
+expect bare 1
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+expect steps 0
+expect pt_n 8
+expect pt_bars 16
+# by hand, stopped
+key w3 down
+wait 200
+expect pads_on >0
+expect cur_deg 5
+shot pads-hand
+key w3 up
+wait 20
+expect audition -1
+# 11 clears, and brings back
+tapkey b10
+expect pt_n 0
+shot pads-empty
+tapkey b10
+expect pt_n 8
+expect pt_bars 16
+# a new loop from silence: it starts with the first chord. Four chords, a bar each, tapped short and a little off: LONG joins them
+tap REC
+wait 200
+expect pt_rec 1
+expect rec 0
+expect pt_n 8
+shot pads-wait
+key w5 down
+wait 200
+key w5 up
+expect pt_rec 2
+expect pt_n 1
+wait 1150
+key w3 down
+wait 150
+key w3 up
+wait 1450
+key w8 down
+wait 200
+key w8 up
+wait 1290
+key w4 down
+wait 200
+key w4 up
+wait 600
+shot pads-rec
+wait 500
+tap REC
+expect pt_rec 0
+expect pt_n 4
+expect pt_bars 4
+expect pt_deg0 7
+expect pt_at0 0
+expect pt_len0 16
+expect pt_len1 16
+# it never goes silent
+wait 3000
+expect pads_on >0
+shot pads-take
+# SEL + ARP: the one before, and this one
+press SEL
+tap ARP
+release SEL
+expect pt_n 8
+press SEL
+tap ARP
+release SEL
+expect pt_n 4
+# over the music, begun in any bar: in its place; after STOP it stays there, and PLAY begins on its first bar
+wait 700
+tap REC
+key w8 down
+wait 900
+key w8 up
+wait 600
+key w2 down
+wait 900
+key w2 up
+wait 100
+tap REC
+expect pt_n 2
+expect pt_bars 2
+tap PLAY
+wait 100
+expect pt_at0 16
+expect pt_deg0 10
+tap PLAY
+wait 60
+expect song16 17
+expect cur_deg 10
+tap PLAY
+wait 100
+expect pt_deg0 10
+# twice as long: twice the same
+turn SELECT 1
+expect pt_bars 4
+expect pt_n 4
+turn SELECT -1
+expect pt_n 4
+expect pt_bars 2
+# REC and nothing played: nothing lost
+tap REC
+wait 200
+tap REC
+expect pt_rec 0
+expect pt_n 4
+# left alone it closes at 16 bars; STOP closes it too
+tap REC
+tapkey w5
+wait 24500
+expect pt_rec 0
+expect pt_bars 16
+tap PLAY
+tap REC
+tapkey w5
+wait 2800
+tap PLAY
+wait 50
+expect pt_rec 0
+expect pt_bars 2
+expect pt_n 1
+# an atmosphere made up, all of the scale; it plays at once
+press SEL
+tap PLAY
+release SEL
+expect pt_n >1
+expect pt_bars 4
+shot pads-ideas
+tap PLAY
+# as played, on the 1/16: the length is the finger's
+press SEL
+turn ALGO 1
+release SEL
+expect pad_rate 1
+tap REC
+key w5 down
+wait 745
+key w5 up
+wait 745
+key w3 down
+wait 373
+key w3 up
+wait 1000
+tap REC
+expect pt_n 2
+expect pt_bars 2
+expect pt_len0 >6
+expect pt_len0 <10
+expect pt_len1 >2
+expect pt_len1 <6
+tap PLAY
+# REC from another engine: over what there is
+tap HOME
+tap HOME
+tap REC
+wait 1490
+wait 1490
+expect rec 1
+tap HOME
+tap HOME
+tap HOME
+key w8 down
+wait 700
+key w8 up
+tap REC
+expect rec 0
+expect pt_n >0
+# a key back while another goes on
+key w1 down
+wait 60
+key w4 down
+wait 60
+expect cur_deg 6
+key w4 up
+wait 150
+expect cur_deg 3
+key w1 up
+tap PLAY
+# SEL + REC, and back
+press SEL
+tap REC
+release SEL
+expect pt_n 0
+press SEL
+tap REC
+release SEL
+expect pt_n >0
+# the colours
+tapkey b4
+expect ltype 14
+tapkey b0
+expect ltype 22
+# NOTES: three fingers, one chord; notes that stay are not struck again
+tapkey b8
+expect pad_free 1
+key w5 down
+wait 30
+key w7 down
+wait 30
+key w9 down
+wait 60
+expect gates 3
+expect cur_deg 7
+shot pads-notes
+key w9 up
+wait 30
+expect gates 3
+key w7 up
+key w5 up
+wait 30
+expect gates 0
+tap REC
+key w5 down
+wait 20
+key w7 down
+wait 20
+key w9 down
+wait 400
+key w5 up
+key w7 up
+key w9 up
+tap REC
+expect pt_n 1
+expect pt_notes0 3
+wait 200
+tap PLAY
+# HOLD
+tapkey b9
+expect hold 1
+tapkey w2
+wait 100
+expect pads_on >0
+expect audition >0
+tapkey b9
+expect audition -1
+# kept
+tap SAVE
+wait 800
+reboot
+wait 2500
+expect pt_n 1
+expect pt_notes0 3
+expect pad_free 1
+# PRESETS goes through all 20 and round again; SEL + ARP is hold
+expect pad 0
+tap HOME
+tap HOME
+tap HOME
+turn PRESET 1
+wait 100
+expect pad 1
+turn PRESET 1
+wait 100
+expect pad 2
+turn PRESET -3
+wait 100
+expect pad 19
+turn PRESET 1
+wait 100
+expect pad 0
+tap PLAY
+wait 300
+tap PLAY
+# quicker than the half bar, and the same chord again: all of them are there, on the beat they were struck on
+expect playing 0
+tap REC
+wait 60
+key w3 down
+wait 120
+key w3 up
+wait 253
+key w6 down
+wait 120
+key w6 up
+wait 253
+key w6 down
+wait 120
+key w6 up
+wait 253
+key w4 down
+wait 120
+key w4 up
+wait 240
+tap REC
+expect pt_n 4
+expect pt_bars 1
+expect pt_deg0 5
+expect pt_deg1 8
+expect pt_deg2 8
+expect pt_deg3 6
+expect pt_at1 4
+expect pt_at2 8
+expect pt_at3 12
+tap PLAY

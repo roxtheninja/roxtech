@@ -1,0 +1,4 @@
+wait 60
+shot boot-a.png
+wait 1240
+shot boot.png

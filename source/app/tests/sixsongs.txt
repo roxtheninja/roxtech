@@ -1,0 +1,61 @@
+# six places in use, all the same: SAVE held and REC twice puts the first six songs in them
+wait 2500
+expect bare 1
+press SAVE
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+wait 100
+release SAVE
+wait 900
+expect pj_name3 0
+press SAVE
+wait 200
+shot six-before
+tap REC
+wait 100
+shot six-ask
+expect pj_name3 0
+wait 3000
+tap REC
+expect pj_name3 0
+tap REC
+wait 1200
+expect pj_name1 1
+expect pj_name3 3
+expect pj_name6 6
+expect proj 1
+expect song 0
+expect bpm 132
+shot six-after
+release SAVE
+wait 900
+key w0 up
+press SAVE
+key w3 down
+wait 60
+key w3 up
+release SAVE
+wait 300
+expect proj 4
+expect bpm 134
+expect song 3
+expect brk_whole 1
+tap PLAY
+wait 700
+expect pads_on >0
+tap PLAY
+wait 900
+reboot
+wait 2500
+expect proj 4
+expect song 3
+expect bpm 134
+press SAVE
+wait 100
+expect pj_name1 1
+expect pj_name6 6
+shot six-boot

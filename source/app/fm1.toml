@@ -1,0 +1,23 @@
+# ROXTECH: build settings (base/tools/build.py app)
+name = "ROXTECH"
+id_prefix = "FM-1_86"
+usb_manufacturer = "ROXTECH"
+usb_product = "ROXTECH FM-1"
+o2 = []
+words = "words.tsv"
+ble = false
+companion = true
+midi_stamp = true                 # the clock that comes is timed where it lands
+font_trim = true                  # the platform's own lettering, packed: the same pixels, 30 KB less
+font_pack = true
+app_end = 0xA0000                 # up to the user breaks (0xA0000..0xD5FFF): 634,812 B for app.bin instead of 581,564
+gen = ["tools/samples.py {gen}/samples.h"]
+tagline = "dark techno, live"
+repo = "https://github.com/roxtheninja/roxtech"
+install = "https://github.com/roxtheninja/roxtech"
+screenshot = "docs/img/roxtech.png"
+licence = "GPL-3.0-only"
+author = "ROXTECH"
+description = "Industrial loops, granular atmospheres that never quite repeat, bass and a hard drum machine, for playing dark techno live."
+tags = ["groovebox", "sampler", "generative"]
+credits = "What it is built from is on the last page of the manual."

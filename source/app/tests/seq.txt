@@ -1,0 +1,112 @@
+# SEQ: four versions of each engine's sequence; GLO: the legend. seq_to: 0 break 1 pads 2 bass 3 drums. Page 11: SEQ
+wait 2500
+expect bare 1
+# the legend: nothing it is asked about happens
+tap GLO
+expect page 3
+expect leg_fit 0
+wait 100
+shot leg-map.png
+tap PLAY
+expect playing 0
+expect leg 10
+wait 100
+tap SEQ
+expect page 3
+wait 100
+shot leg-seq.png
+turn K1 3
+expect brk_vol 80
+expect leg 17
+wait 100
+shot leg-k1.png
+tapkey b3
+expect leg 22
+tap GLO
+wait 100
+shot leg-sys.png
+tap GLO
+expect page 9
+# from DRUMS: its row, and versions while stopped
+tap HOME
+tap SEQ
+expect page 11
+expect seq_to 3
+tapkey w13
+expect ver_drum 1
+expect dr_next 1
+tap SEQ
+expect page 8
+expect dr_kick_on 4369
+# the pads: another length, step, pitch and scale; copied to C
+tap SEQ
+tapkey w4
+expect seq_to 1
+turn K1 -4
+expect len -1
+turn K2 2
+turn K3 2
+expect tr 2
+expect rate 2
+turn PRESET 1
+turn ALGO 2
+expect scale 1
+expect root 2
+tapkey b6
+tapkey w6
+expect ver_pad 2
+expect tr 2
+expect rate 2
+tapkey b8
+expect seq_on 0
+# playing, a version waits for the bar
+tap PLAY
+wait 300
+tapkey w1
+expect ver_brk 0
+wait 100
+shot seq-wait.png
+wait 1500
+expect ver_brk 1
+# all to D
+tapkey b3
+wait 1700
+expect ver_brk 3
+expect ver_pad 3
+expect ver_bass 3
+expect ver_drum 3
+tapkey b0
+wait 1700
+expect ver_bass 0
+turn SELECT 1
+turn K3 -1
+wait 200
+shot seq.png
+tap SEL
+wait 100
+shot seq-alt.png
+tap SEL
+# a drum version of its own: edited, the one it came from stays
+tapkey w13
+tapkey b6
+tapkey w14
+tap SEQ
+tapkey b0
+tapkey w4
+expect dr_kick_on 4353
+tap SEQ
+tapkey w13
+tap SEQ
+expect dr_kick_on 4369
+tap PLAY
+tap SAVE
+wait 300
+reboot
+wait 1500
+expect scale 1
+expect root 2
+tap SEQ
+tapkey w6
+expect tr 2
+expect rate 2
+tap SEQ
