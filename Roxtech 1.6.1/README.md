@@ -6,8 +6,7 @@ TAPE STOP, lighter.
 - The effects' fades cost a little less.
 - Nothing else changes. Projects from 1.6.0 open as they are.
 
-1.6.0 has been played on a real FM-1, where TAPE STOP on every track gave peaks on the processor; this version, so far, in the simulator. To check on it: TAPE STOP on all the tracks with a full
-song, in and out several times; then GLO twice, CPU PEAK and DROPOUTS.
+Installed and played on a real FM-1: from M-VAVE's own V15 and from another firmware, and back to both. GLO, twice, shows CPU PEAK and DROPOUTS on yours.
 
 - Install it from https://roxtheninja.github.io/roxtech/install/ (Chrome or Edge, the FM-1 on USB). Back up first what another firmware has saved: ROXTECH does not read it, and may write
   over it.

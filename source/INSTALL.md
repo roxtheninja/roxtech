@@ -1,6 +1,6 @@
 # Installing ROXTECH
 
-1.6.0 has been played on a real FM-1; the newest version, so far, in the simulator. You install it at your own risk, without warranty.
+This version has been installed and played on a real FM-1. You install it at your own risk, without warranty.
 
 You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the FM-1 holds now may be lost: back it up first with its own tool.
 

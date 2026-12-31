@@ -1,7 +1,7 @@
 # ROXTECH
 
 A groovebox for playing dark techno live on the M-VAVE FM-1. Green on black; the lettering is Chakra Petch (OFL 1.1).
-1.6.0 has been played on a real FM-1; the newest version, so far, in the simulator. CPU PEAK and DROPOUTS are on GLO, twice.
+This version has been installed and played on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
 
 It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is **LOOPS**, what was PADS is **SYNTH**, and every sound is new.
 

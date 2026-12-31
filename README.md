@@ -10,7 +10,7 @@ sequences never sound the same twice, an acid bass, four layers that play under 
 - **[The manual](source/docs/ROXTECH-manual.pdf)** (PDF, 25 pages)
 - [Releases](https://github.com/roxtheninja/roxtech/releases): the package and its checksum
 
-1.6.0 has been played on a real FM-1; the newest version, so far, in the simulator. You install it at your own risk; the install page can put M-VAVE's own firmware back. **Back up first** what another firmware
+This version has been installed and played on a real FM-1. You install it at your own risk; the install page can put M-VAVE's own firmware back. **Back up first** what another firmware
 has saved: ROXTECH does not read it, and may write over it.
 
 ## The source
