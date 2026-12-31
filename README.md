@@ -20,7 +20,8 @@ Everything is in [`source/`](source): the firmware in `source/app`, the sounds i
 
 ## Versions
 
-- **1.2.0**: `source/`, and [Roxtech 1.2.0](Roxtech%201.2.0): a new bass, LAYERS, and a mix with room for them
+- **1.3.0**: `source/`, and [Roxtech 1.3.0](Roxtech%201.3.0): the laboratory. New screens, new lettering and a new manual; the sound is 1.2.0's
+- **1.2.0**: [Roxtech 1.2.0](Roxtech%201.2.0): a new bass, LAYERS, and a mix with room for them
 - **1.1.0**: [Roxtech 1.1.0](Roxtech%201.1.0): SYNTH, metal and acid, in the place of the granular engine
 - **1.0.0**: [Roxtech 1.0.0](Roxtech%201.0.0): the first one
 

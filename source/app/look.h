@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH's drawing: flat panels, shades made of dots, solids with facets, shapes that move, stars; all of it green on black. The sound comes first: a strip of
+/* ROXTECH's drawing: flat panels, shades made of dots, glass and what is in it, molecules; all of it green on black. The sound comes first: a strip of
  * the screen is drawn only when something on it has changed. Each strip's picture runs twice: dry, where the calls only add up to a
  * number, and, if that number is another, for real. So a picture must not move anything of its own when dry. */
 #define RAW(r, g, b) ((uint16_t)((((uint32_t)(r) >> 3) << 11) | (((uint32_t)(g) >> 2) << 5) | ((uint32_t)(b) >> 3)))
@@ -8,7 +8,7 @@
 #define TOXIC_(l) RAW((l) < 150 ? (l) * 60 / 150 : 60 + ((l) - 150) * 170 / 105, (l) >= 150 ? 255 : (l) * 255 / 150, (l) < 170 ? (l) * 16 / 170 : 16 + ((l) - 170) * 190 / 85)
 #define RGB(r, g, b) TOXIC_(LUM_(r, g, b))       /* whatever colour is asked for becomes the green as bright as it is */
 #define ICE RAW(215, 255, 178)
-#include "racefont.h"
+#include "letters.h"
 
 static uint16_t INK, SOFT, HI, LINE, TFAINT;     /* theme() sets them; HI is the page's own green */
 static uint16_t DIM0, DIM1;                      /* a panel that is there but not lit */
@@ -140,38 +140,29 @@ static void blob(int32_t cx, int32_t cy, float r, int n, float k, float ph, floa
         x0 = x; y0 = y;
     }
 }
-static void topo(int32_t o, uint32_t seed)   /* the lines of a map, dotted, far behind */
+static void topo(int32_t o, uint32_t seed)   /* a lab's squared paper, and on it the peaks of an analysis, dotted, far behind */
 {
     if (dry) { note(seed, 77u); return; }
-    for (int l = 0; l < 9; l++) {
-        const float p = (float)(seed & 15u) * 0.07f + (float)l * 0.045f;
-        for (int32_t x = l & 1; x < 240; x += 3) {
-            const float a = (float)x * 0.0036f;
-            const int32_t y = o + 8 + l * 27 + (int32_t)(15.0f * fm_sin_turns(FRAC(a + p)) + 8.0f * fm_sin_turns(FRAC(a * 2.7f + p * 2.0f)));
-            if ((uint32_t)y < cv_h) cv_pset(x, y, l % 3 ? RAW(7, 41, 6) : RAW(15, 72, 11));
+    for (int32_t y = o + 11; y < (int32_t)cv_h; y += 12) for (int32_t x = 0; x < 240; x += 3) if (y >= 0) cv_pset(x, y, RAW(5, 30, 4));
+    for (int32_t x = 11; x < 240; x += 12) for (int32_t y = (o + 240) % 3; y < (int32_t)cv_h; y += 3) cv_pset(x, y, RAW(5, 30, 4));
+    for (int l = 0; l < 3; l++) {
+        int32_t was = 0;
+        for (int32_t x = 0; x < 240; x += 2) {
+            float v = 0.0f;
+            for (uint32_t k = 0; k < 4u; k++) {
+                const uint32_t q = (seed * 7u + (uint32_t)l * 5u + k + 1u) * 2654435761u;
+                const float d = ((float)x - (float)(k * 60u + (q >> 27))) * (0.10f + (float)(q >> 12 & 7u) * 0.03f);
+                v += (6.0f + (float)(q >> 20 & 31u)) / (1.0f + d * d);
+            }
+            const int32_t y = o + 76 + l * 74 - (int32_t)v;
+            for (int32_t j = x && was < y ? was : y, e = x && was > y ? was : y; j <= e; j++) if (j >= 0 && j < (int32_t)cv_h && !(j & 1)) cv_pset(x, j, RAW(12, 62, 9));
+            was = y;
         }
     }
 }
-/* ---- solids: flat facets, their shade in dots ---- */
+/* ---- solids ---- */
 static uint16_t SHD[9];                      /* theme(): the dark to the light */
 static float scr[340];                       /* room to work in (not on the stack) */
-static void facet(int n, const float *x, const float *y, uint32_t s)      /* a convex face; s 0..255 */
-{
-    float lo = y[0], hi = y[0];
-    for (int i = 1; i < n; i++) { if (y[i] < lo) lo = y[i]; if (y[i] > hi) hi = y[i]; }
-    int32_t y0 = (int32_t)(lo + 0.5f), y1 = (int32_t)(hi + 0.5f);
-    if (y0 < 0) y0 = 0;
-    if (y1 > (int32_t)cv_h) y1 = (int32_t)cv_h;
-    for (int32_t r = y0; r < y1; r++) {
-        const float yc = (float)r + 0.5f;
-        float a = 9999.0f, b = -9999.0f;
-        for (int i = 0, j = n - 1; i < n; j = i++)
-            if ((y[i] <= yc) != (y[j] <= yc)) { const float q = x[i] + (yc - y[i]) * (x[j] - x[i]) / (y[j] - y[i]); if (q < a) a = q; if (q > b) b = q; }
-        uint16_t o[4];
-        for (int i = 0; i < 4; i++) { uint32_t l = (s * 8u + BAY[r & 3][i] * 16u) >> 8; o[i] = swap16(SHD[l > 8u ? 8u : l]); }
-        if (b > a) { const int32_t xa = (int32_t)(a + 0.5f); row4(xa, r, (int32_t)(b + 0.5f) - xa, o); }
-    }
-}
 static struct { float cy, sy, cp, sp, f, d, x, y; } eye;      /* turned by, tipped by, how large, how far, where on the canvas */
 static void eye_at(float yaw, float pitch, float f, float d, float x, float y)
 {
@@ -183,19 +174,21 @@ static void see(float x, float y, float z, float *o)      /* on the canvas, and 
     const float u = x * eye.cy + z * eye.sy, w = z * eye.cy - x * eye.sy, v = y * eye.cp + w * eye.sp, k = w * eye.cp - y * eye.sp + eye.d, q = eye.f / k;
     o[0] = eye.x + u * q; o[1] = eye.y - v * q; o[2] = k;
 }
-static float turn(const float *a, const float *b, const float *c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }      /* > 0: clockwise as seen */
 
-/* a dial with marks round it, open at the foot: SYSTEM's */
-static void dial_ring(int32_t x, int32_t y, int32_t d, int32_t v)      /* v 0..1000 */
+/* a beaker with marks, d high and wide, filled to v: SYSTEM's. Its middle is left for the figure */
+static void beaker(int32_t x, int32_t y, int32_t d, int32_t v)      /* v 0..1000 */
 {
-    const float m = (float)d * 0.5f;
-    for (int i = 0; i <= 40; i++) {
-        const float a = FRAC(0.125f + 0.75f * (float)i / 40.0f + 4.25f), dx = fm_sin_turns(FRAC(a + 0.25f)), dy = fm_sin_turns(a), r0 = m * (i % 5 ? 0.84f : 0.72f);
-        line(x + (int32_t)(m + dx * r0), y + (int32_t)(m + dy * r0), x + (int32_t)(m + dx * m), y + (int32_t)(m + dy * m), i * 25 <= v ? heat((uint32_t)(i * 32 / 40)) : i % 5 ? DIM0 : TFAINT);
-    }
+    const int32_t h = d - 13, w = d - 26, x0 = x + 13, top = y + h - 3 - (h - 10) * v / 1000;
+    gr(x0 + 2, y + 3, w - 4, h - 5, RAW(3, 18, 2), RAW(9, 48, 7));
+    gr(x0 + 2, top, w - 4, y + h - 2 - top, RAW(40, 175, 22), RAW(10, 84, 8));
+    box(x0 + 2, top, w - 4, 1, ICE);
+    for (int i = 1; i < 20; i++) { const int32_t yy = y + h - 3 - (h - 10) * i / 20; box(x0 + w - 3 - (i & 1 ? 5 : 11), yy, i & 1 ? 5 : 11, 1, i * 50 <= v ? ICE : i & 1 ? LINE : TFAINT); }
+    gh(x0 + 5, y + 6, 4, h - 12, 4, RAW(24, 100, 17), RAW(8, 48, 6));      /* the light on the glass */
+    box(x0, y + 2, 2, h - 3, SOFT); box(x0 + w - 2, y + 2, 2, h - 3, SOFT); box(x0 + 2, y + h - 2, w - 4, 2, SOFT);
+    box(x0 - 4, y, w + 6, 2, ICE); box(x0 - 3, y + 2, 3, 1, SOFT);      /* its lip */
 }
 
-/* ---- the lettering: FONT_S, the titles, Anton; FONT_XS, the rest, Barlow Semi Condensed. Four shades over whatever is under them ---- */
+/* ---- the lettering: FONT_S, the titles, IBM Plex Sans Condensed; FONT_XS, the rest, Share Tech Mono. Four shades over whatever is under them ---- */
 static uint8_t gl_ix[2][96];
 static void gl_index(void)
 {

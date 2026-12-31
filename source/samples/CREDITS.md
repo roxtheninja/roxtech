@@ -25,8 +25,8 @@ The files themselves are published with ROXTECH under GPL-3.0-only.
 
 ## Lettering
 
-`app/racefont.h`: Black Ops One, Copyright 2022 The Black-Ops Project Authors, Tektur, Copyright 2023 The Tektur Project Authors, and Barlow Semi Condensed, Copyright 2017 The
-Barlow Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org), drawn by `sketch/gen_racefont.py`.
+`app/letters.h` and `app/loader/ldr_screen.c`: IBM Plex Sans Condensed, Copyright 2017 IBM Corp. with Reserved Font Name "Plex", and Share Tech Mono, Copyright 2012 Carrois Type
+Design, Ralph du Carrois, with Reserved Font Name "Share", SIL Open Font License 1.1 (https://openfontlicense.org), drawn by `sketch/gen_letters.py`. The manual uses them too.
 
 ## The MIT licence of Plaits
 

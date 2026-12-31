@@ -7,9 +7,9 @@ You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the 
 1. Leave the FM-1 on, with the music stopped, connected straight to the computer. Close other MIDI programs.
 2. Open the install page, https://roxtheninja.github.io/roxtech/install/ , and allow MIDI when the browser asks.
 3. Think about ticking "Also install m-bootloader": it gives a recovery menu (hold PLAY while switching on) even if a firmware does not start. It replaces M-VAVE's bootloader.
-4. The chimneys light up as it is written. Do not unplug it until it says DONE. If it stops halfway, plug it in again and press Install: it carries on.
+4. The test tubes fill as it is written. Do not unplug it until it says DONE. If it stops halfway, plug it in again and press Install: it carries on.
 
-Without the page: `python3 base/tools/fm1_install.py roxtech-1.2.0.fwsc`, from fm1-base.
+Without the page: `python3 base/tools/fm1_install.py roxtech-1.3.0.fwsc`, from fm1-base.
 
 ## First check
 

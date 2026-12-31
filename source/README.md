@@ -1,6 +1,6 @@
 # ROXTECH
 
-A groovebox for playing dark techno live on the M-VAVE FM-1. Green on black; the lettering is Black Ops One, Tektur and Barlow Semi Condensed (OFL 1.1).
+A groovebox for playing dark techno live on the M-VAVE FM-1. Green on black; the lettering is IBM Plex Sans Condensed and Share Tech Mono (OFL 1.1).
 Tested in the simulator; not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
 
 It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is **LOOPS**, what was PADS is **SYNTH**, and every sound is new.
@@ -19,7 +19,7 @@ It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is *
 - **LOOPS**: six industrial loops made for it, COBALT, CESIUM, RADON, THORIUM, POLONIUM, PLUTONIUM. The bass's KICKS line follows each one's kick.
 - **DRUMS**: two kits, RUST and IRON; kick and toms are synthesised and driven, the rest are samples. **ARP**: eleven new effects.
 - **Twelve songs** (`app/songs.h`), four versions each.
-- **The look** (`app/look.h`, `app/scenes.h`): a reactor's floor, chimneys that are the levels, a trefoil the kick heats, a hazard tape between pages. It draws no more than ROXDRUM's.
+- **The look** (`app/look.h`, `app/scenes.h`): a laboratory. Test tubes that are the levels, a flask over a burner that the kick lights, a gel with a lane a slice, molecules for the drums and the basses. It draws less than 1.2.0 did.
 - Its own save marks and package identity: it neither reads nor recognises what ROXDRUM saved.
 
 ## What it keeps
@@ -37,7 +37,7 @@ Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effec
 
 `app/` on fm1-base at commit `a62027d` (`base/`, beside it). Simulator: `base/.venv/bin/python base/tools/build.py app --host`, then `app/build/host/roxtech_host SCRIPT OUTDIR`; the tests
 are `app/tests/*.txt`. Browser: `--web` (Emscripten), copied to `prebuilt/emu`. Firmware: `--release VERSION`, or GitHub's workflow.
-The sounds: `sketch/gen_sounds.py`. The manual: `docs/manual/manual.py`. The lettering and the signs: `sketch/gen_racefont.py`.
+The sounds: `sketch/gen_sounds.py`. The manual: `docs/manual/manual.py`; its cover: `docs/manual/cover.py`, with Blender. The lettering and the signs: `sketch/gen_letters.py`.
 
 ## Credits and licence
 

@@ -9,8 +9,8 @@ static struct {
     float up, ph;                            /* the sea: how high, how far */
     float dial[4]; uint8_t dial_pg;          /* the needles */
     float rot, road, sp, curve;                  /* what turns, how far the track has run, how it bends */
-    int8_t trail[9];                         /* the last keys of the bass's piano: its trail in the sky */
-    uint32_t t, page_t; uint8_t page;        /* the last frame; when this page came, for the flag that brings it in */
+    int8_t trail[9];                         /* the last keys of the bass's piano: its trail over the liquid */
+    uint32_t t, page_t; uint8_t page;        /* the last frame; when this page came, for the liquid that brings it in */
 } lk;
 #include "scenes.h"
 
@@ -76,22 +76,24 @@ static void look_tick(void)
     if (ui.page != lk.page) { lk.page = ui.page; lk.page_t = now; }
 }
 static int page_in(void) { const uint32_t t = plat_ms() - lk.page_t; return lk_slow || t > 180u ? 256 : (int)(t * 256u / 180u); }      /* 0..256: how much of a new page is in */
-static SMALL void sweep(int32_t o)                 /* a new page comes in behind a hazard tape */
+static SMALL void sweep(int32_t o)                 /* a new page comes in behind a liquid that runs over the screen */
 {
     const int k = page_in();
     if (k >= 256) return;
     if (dry) { note((uint32_t)k, 99u); return; }
-    const int32_t x = k * 280 / 256;
-    if (x < 240) cv_rect(x, 0, 240 - x, (int32_t)cv_h, C_BLACK);
+    const int32_t x = k * 290 / 256;
     for (int32_t y = 0; y < (int32_t)cv_h; y++) {
-        const int32_t q = (y - o) & 15;       /* slanted, twelve wide */
-        cv_rect(x - 12, y, 12, 1, C_BLACK);
-        if (q < 12) cv_rect(x - 12 + (q < 4 ? 0 : q - 4), y, q < 4 ? q + 1 : 12 - (q - 4), 1, HI);
-        cv_rect(x, y, 1, 1, ICE);
+        const int32_t e = x - 6 + (int32_t)(5.0f * fm_sin_turns(FRAC((float)(y - o) * 0.021f + (float)k * 0.006f + 1.0f)));
+        if (e < 240) cv_rect(e, y, 240 - e, 1, C_BLACK);
+        uint16_t q[4];
+        dth(q, HI, DEEP, 90u, y);
+        row4(e - 14, y, 14, q);
+        cv_rect(e - 15, y, 1, 1, SOFT); cv_rect(e, y, 2, 1, ICE);
     }
+    for (int32_t y = 9 - (o & 31); y < (int32_t)cv_h; y += 32) if (y >= 0) bubble(x - 12 + (y >> 3 & 3), y, C_WHITE, 28);
 }
 
-static int32_t title(int32_t y, const char *s)          /* the sign and a name; where it ends */
+static int32_t title(int32_t y, const char *s)          /* the flask and a name; where it ends */
 {
     const int32_t in = (256 - page_in()) / 5;
     if (dry) note4(4 - in, y, 13, 13, HI); else gl_bits(4 - in, y - 1, RS_D, RS_W, RS_W, HI);
@@ -196,7 +198,7 @@ static SMALL void draw_header(int32_t o)
     if (ui.hold) { box(216, 2, 3, 1, ICE); box(215, 3, 1, 2, ICE); box(219, 3, 1, 2, ICE); box(214, 5, 7, 2, ICE); }      /* HOLD: a padlock */
 }
 
-/* ---- LIVE: the track, and under it what sounds, the drums' tracks, the build-ups ---- */
+/* ---- LIVE: the bench, and under it what sounds, the drums' tracks, the build-ups ---- */
 static int blink(int on, int wait) { return wait && plat_ms() % 300u < 150u ? !on : on; }
 static SMALL void draw_live(int32_t o)
 {
@@ -330,7 +332,7 @@ static SMALL void take_head(int e)      /* the version, the length, REC */
     if (own ? pt_rec == 2 || plat_ms() % 600u < 300u : st.rec) { chip(100, 0, 40, 11, C_WHITE); ps_text(115, 0, &FONT_XS, "REC", C_BLACK); star(107, 5, HI, 32); }
 }
 
-/* ---- BREAK: the break is the skyline; the floor has a lane a slice, and the one that sounds is lit; the sixteen keys; the take ---- */
+/* ---- LOOPS: the loop, and under it a gel with a lane a slice, the one that sounds lit; the sixteen keys; the take ---- */
 static uint8_t bw_pk[224];
 static void wave_look(void)                  /* a few columns a picture: the whole of it in half a second */
 {
@@ -364,9 +366,9 @@ static SMALL void draw_brk(int32_t o)
     }
     float lo = (float)brk_key, hi = live ? lo + 1.0f : lo, bm = at;
     if (k >= 0) { const keyset_t *q = &kset[k]; lo = (float)k + (float)KSTART(q) / 16.0f; hi = lo + klen(q->len); if (hi > 16.0f) hi = 16.0f; bm = lo + (hi - lo) * (float)brk_ph / 256.0f; }
-    road(SKY_, FLR_, 0.0f, 14.0f, lk.road, lo, hi);
+    gel(SKY_, FLR_, bw_pk, lk.road, lo, hi, live ? bm : -1.0f);
     box(0, SKY_, 240, 1, HI);
-    if (live) { beam(SKY_, FLR_, bm, 14.0f, C_WHITE); box(px, 13, 1, SKY_ - 13, ICE); }
+    if (live) box(px, 13, 1, SKY_ - 13, ICE);
     if (k >= 0) {                            /* a key held: its loop */
         const keyset_t *q = &kset[k];
         num(t, k + 1);
@@ -471,19 +473,19 @@ static SMALL void draw_loop(int e_)                /* its chords, each as long a
         box(x, 42, 2, 18, C_WHITE); star(x, 59, ICE, 32);
     }
 }
-static void sea(void)                        /* three waves, one behind another, each lit at its crest; and what rises from them */
+static void sea(void)                        /* the liquid: three waves, one behind another, each lit at its crest; and the bubbles that leave it */
 {
     static const float F[3] = {0.0062f, 0.0101f, 0.0151f}, S[3] = {1.0f, -2.0f, 3.0f};
     const uint16_t top[3] = {mixc(HI, DEEP, 14), mixc(HI, DEEP, 21), mixc(HI, NIGHT, 24)}, deep[3] = {RAW(10, 71, 7), RAW(5, 42, 4), RAW(2, 18, 2)}, edge[3] = {mixc(HI, ICE, 22), HI, mixc(HI, DEEP, 14)};
     uint16_t lut[3][16][4];                  /* in dots, as the rest */
     for (int l = 0; l < 3; l++) for (int32_t i = 0; i < 16; i++) dth(lut[l][i], top[l], deep[l], (uint32_t)i * 17u, i);
     const float up = lk.up, ph = lk.ph;
-    for (uint32_t i = 0; i < 14u; i++) {     /* sparks */
+    for (uint32_t i = 0; i < 14u; i++) {     /* bubbles */
         const uint32_t h = (i + 1u) * 2654435761u;
         const float a = FRAC((float)(h >> 24) / 256.0f + ph * (float)(2u + (h & 3u))), v = up * (1.0f - a);
         const int32_t x = (int32_t)(h >> 8 & 255u) * 240 / 256 + (int32_t)(4.0f * fm_sin_turns(a)), y = 106 - (int32_t)(a * 34.0f);
         const uint32_t t = (uint32_t)(v * 30.0f);
-        if (y > 62) { lay(x, y, ICE, t); lay(x + 1, y, HI, t / 2u); lay(x - 1, y, HI, t / 2u); lay(x, y - 1, HI, t / 2u); }
+        if (y > 62) bubble(x, y, i & 1u ? ICE : HI, t);
     }
     int32_t was[3] = {0, 0, 0};
     for (int32_t x = 0; x <= 240; x += 2) {
@@ -526,12 +528,18 @@ static SMALL void draw_take(int32_t o)
     draw_piano(e);
     draw_loop(e);
     gr(0, 60, 240, 40, C_BLACK, RAW(9, 64, 6));
-    if (bs) torus(194, 88, 15.0f + 4.0f * lk.up, 0.30f + 0.14f * lk.up, lk.rot, lk.rot * 2.0f);
-    else {                                   /* the moon, and a star that goes round it with the loop */
-        const float r = 19.0f + 2.5f * lk.up;
-        moon(194, 90, r, lk.rot);
-        blob(194, 88, r * 1.5f, 1, 0.0f, 0.0f, 0.3f, mixc(NIGHT, HI, 18));
-        if (st.playing) { const uint32_t n = tk(e)->bars * 16u; const float a = ((float)((uint32_t)(song >> 32) % (n ? n : 1u)) + (float)((uint32_t)song >> 24) / 256.0f) / (float)(n ? n : 1u); star(194 + (int32_t)(r * 1.5f * fm_sin_turns(FRAC(a + 0.25f))), 88 + (int32_t)(r * 0.45f * fm_sin_turns(a)), ICE, 32); }
+    {                                        /* a molecule, larger as it sounds, and an electron that goes round the SYNTH's with the loop */
+        static const int8_t RING[12][4] = {{42, 0, 0, 40}, {21, 36, 0, 40}, {-21, 36, 0, 40}, {-42, 0, 0, 40}, {-21, -36, 0, 40}, {21, -36, 0, 40}, {80, 0, 0, 26}, {40, 69, 0, 26}, {-40, 69, 0, 26}, {-80, 0, 0, 26}, {-40, -69, 0, 26}, {40, -69, 0, 26}};
+        static const uint8_t RB_[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {5, 0}, {0, 6}, {1, 7}, {2, 8}, {3, 9}, {4, 10}, {5, 11}};
+        static const int8_t CAGE[8][4] = {{0, 0, 0, 58}, {56, 40, 10, 38}, {-52, 44, -16, 38}, {4, -50, 48, 38}, {-10, -40, -58, 34}, {84, 14, 44, 26}, {-86, 16, 14, 26}, {12, 82, -20, 26}};
+        static const uint8_t CB_[7][2] = {{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 5}, {2, 6}, {0, 7}};
+        const float r = 21.0f + 4.0f * lk.up;
+        if (bs) molecule(194, 84, r, RING, 12, RB_, 12, 0.14f * fm_sin_turns(lk.rot), 0.07f);
+        else {
+            molecule(194, 84, r, CAGE, 8, CB_, 7, lk.rot, 0.06f);
+            blob(194, 84, r * 1.5f, 1, 0.0f, 0.0f, 0.3f, mixc(NIGHT, HI, 14));
+            if (st.playing) { const uint32_t n = tk(e)->bars * 16u; const float a = ((float)((uint32_t)(song >> 32) % (n ? n : 1u)) + (float)((uint32_t)song >> 24) / 256.0f) / (float)(n ? n : 1u); star(194 + (int32_t)(r * 1.5f * fm_sin_turns(FRAC(a + 0.25f))), 84 + (int32_t)(r * 0.45f * fm_sin_turns(a)), ICE, 32); }
+        }
     }
     sea();
     if (bs) {                                /* the line's last notes, the oldest highest and faintest */
@@ -540,7 +548,7 @@ static SMALL void draw_take(int32_t o)
             if (lk.trail[i + 1] != lk.trail[i] && i < 7) line(x, y, piano_x(lk.trail[i + 1]), y - 3, mixc(HI, NIGHT, (uint32_t)(8 + i * 3)));
             star(x, y, i ? HI : ICE, (uint32_t)(i ? 24 - i * 2 : snd >= 0 ? 32 : 18));
         }
-    } else {                                 /* the chord is a constellation, each star under its key */
+    } else {                                 /* the chord's notes joined, each under its key */
         int32_t lx = -1, ly = 0;
         for (int i = 0, n = 0; i < 48; i++) {
             if (glow[i] < 3) continue;
@@ -929,12 +937,12 @@ static void draw_eq(int32_t o)               /* the curve the four knobs make; A
     static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
     const int c = ui.eq_to < NT ? ui.eq_to : 0;
     const int32_t v[4] = {eq_v[c][0], eq_v[c][1], eq_v[c][2], st.djf[c]};
+    topo(o, 3);
     tabs(TO, NT + 1, ui.eq_to, o);
     for (int i = 1; i < 6; i++) box(4 + i * 39, o + 24, 1, 136, DIM1);
     for (int i = 1; i < 4; i++) box(4, o + 24 + i * 34, 232, 1, i == 2 ? TFAINT : DIM1);
     if (dry) for (int i = 0; i < 4; i++) note((uint32_t)v[i], 5u);
     else {
-        topo(o, 3);
         float *const y = scr;
         const float lo = (float)(v[0] - 50) * 0.0085f, mi = (float)(v[1] - 50) * 0.0085f, hi = (float)(v[2] - 50) * 0.0085f, f = (float)v[3];
         for (int i = 0; i < 232; i++) {
@@ -1056,7 +1064,7 @@ static SMALL void draw_glo(int32_t o)              /* GLO: the legend of the con
         const int32_t q[2] = {(int32_t)plat_cpu_pct(), (int32_t)ui.cpu_peak};
         for (int i = 0; i < 2; i++) {
             const int32_t x = 18 + i * 110, p = q[i] > 100 ? 100 : q[i];
-            dial_ring(x, o + 36, 93, p * 10);
+            beaker(x, o + 36, 93, p * 10);
             num(v, q[i]);
             (void)big_text(x + 46 - big_w(v, 0) / 2, o + 62, v, 0, INK);
             center(x, o + 118, 93, &FONT_XS, L[i], SOFT);
@@ -1112,7 +1120,7 @@ static SMALL void draw_proj(int32_t o)             /* SAVE held: the six project
     hint(8, o + 222, "JUST LET GO: SAVES THE OPEN ONE");
 }
 
-/* ---- the start: the name, a light that runs over it, the FM-1's silhouette, and the lamps that count down ---- */
+/* ---- the start: the name, a light that runs over it, the FM-1's silhouette, and the test tubes that fill ---- */
 static struct { uint32_t t0; uint8_t pad, started; } in;
 static void theme(void);
 static SMALL void intro_end(void)
@@ -1150,13 +1158,10 @@ static SMALL void in_fm1(int32_t x0, int32_t y0)   /* 200 x 128, from the panel'
     for (int i = 0; i < 11; i++) in_round(x0 + 9 + (AFTER[i] + 1) * 23 / 2 - 4, y0 + 70, 8, 18, 4, T, D);
     for (int i = 0; i < 16; i++) in_round(x0 + 11 + i * 23 / 2, y0 + 91, 9, 28, 4, i & 3 ? B : ICE, i & 3 ? D : B);
 }
-static void in_name(int32_t o, int32_t ms)   /* the name, three stripes behind it; a light runs over it from left to right */
+static SMALL void in_name(int32_t o, int32_t ms)   /* a flask and the name; a light runs over it from left to right */
 {
-    const int32_t x0 = 240 - RL_W - 8, y0 = o + 6, gl = ms * 420 / 900 - 60, come = ms < 260 ? 260 - ms : 0;
-    for (int k = 0; k < 3; k++) {
-        const int32_t w = 9;
-        for (int32_t r = 0; r < RL_H; r++) { uint16_t q[4]; dth(q, k == 0 ? RAW(18, 110, 11) : k == 1 ? RAW(46, 200, 20) : RAW(104, 255, 45), k == 0 ? RAW(5, 42, 4) : k == 1 ? RAW(16, 99, 10) : RAW(49, 212, 21), (uint32_t)(r * 256 / RL_H), r); row4(4 + k * 13 + (RL_H - r) / 4 - come, y0 + r, w, q); }
-    }
+    const int32_t x0 = 240 - RL_W - 8, y0 = o + 11, gl = ms * 420 / 900 - 60, come = ms < 260 ? (260 - ms) / 5 : 0;
+    gl_bits(6 - come, o + 6, RB_D, RB_W, RB_W, RAW(104, 255, 45));
     gl_bits(x0 + 2, y0 + 3, RL_D, RL_W, RL_H, RAW(11, 75, 8));
     for (int32_t r = 0; r < RL_H; r++) {
         uint16_t q[4];
@@ -1171,13 +1176,14 @@ static void in_name(int32_t o, int32_t ms)   /* the name, three stripes behind i
     }
 }
 #define INTRO_MS 1700u
-static SMALL void in_floor(int32_t o, uint32_t ms)       /* under the machine: the floor, and the lamps that count down */
+static SMALL void in_floor(int32_t o, uint32_t ms)       /* under the machine: twelve test tubes that fill, one after another */
 {
-    road(o, 44, 0.0f, 30.0f, (float)ms * 0.0045f, 0.0f, 0.0f);
-    box(0, o, 240, 1, HI);
-    const int32_t n = (int32_t)(ms * ms / (INTRO_MS * INTRO_MS / 13u));      /* twelve, faster and faster */
-    box(20, o + 8, 200, 12, C_BLACK);
-    for (int32_t i = 0; i < 12; i++) slant(24 + i * 16, o + 10, 11, 8, 4, i < n ? (i > 8 ? C_WHITE : heat((uint32_t)(8 + i * 2))) : DIM0);
+    gr(0, o, 240, 44, RAW(9, 64, 6), RAW(2, 18, 2));
+    const float n = (float)(ms * ms / (INTRO_MS * INTRO_MS / 1300u)) * 0.01f;      /* faster and faster */
+    box(16, o + 30, 208, 9, RAW(16, 80, 11)); box(16, o + 30, 208, 1, RAW(75, 190, 50));
+    for (int32_t i = 0; i < 12; i++) tube(32 + i * 16, o + 37, 5, 34, fm_clampf(n - (float)i, 0.0f, 0.9f), (float)ms * 0.0012f, (uint32_t)(6 + i * 2), 0, (uint32_t)i);
+    box(16, o + 14, 208, 3, RAW(24, 110, 16)); box(16, o + 14, 208, 1, RAW(106, 220, 75));
+    box(16, o + 14, 2, 25, RAW(24, 110, 16)); box(222, o + 14, 2, 25, RAW(24, 110, 16));
 }
 static SMALL void intro_step(void)
 {
