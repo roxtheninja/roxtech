@@ -855,15 +855,21 @@ static void eq_process(int i, float *l, float *r)
         rest[i] = 0;
     }
     static float g[NT][NEQ] = {{1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}}, lo[NT][2], up[NT][2];
+    static uint8_t set[NT][NEQ], there[NT];  /* where the gains have arrived: nothing to glide until a knob moves */
+    if (!there[i] || set[i][0] != eq_v[i][0] || set[i][1] != eq_v[i][1] || set[i][2] != eq_v[i][2]) {
+    int near = 1;
     for (int k = 0; k < NEQ; k++) {
-        int v = eq_v[i][k];
+        const uint8_t v = set[i][k] = eq_v[i][k];
         float to = v <= 50 ? (float)v * 0.02f : 1.0f + (float)(v - 50) * 0.06f;
         g[i][k] += (to - g[i][k]) * 0.002f;          /* no zipper noise */
+        if (fm_fabsf(to - g[i][k]) > 0.0005f) near = 0;
     }
+    there[i] = (uint8_t)near;
     int flat = eq_v[i][0] == 50 && eq_v[i][1] == 50 && eq_v[i][2] == 50;
     for (int k = 0; k < NEQ; k++)
         if (fm_fabsf(g[i][k] - 1.0f) > 0.01f) flat = 0;
-    if (flat) { for (int k = 0; k < NEQ; k++) g[i][k] = 1.0f; lo[i][0] = lo[i][1] = up[i][0] = up[i][1] = 0.0f; rest[i] = 1; return; }
+    if (flat) { for (int k = 0; k < NEQ; k++) g[i][k] = 1.0f; lo[i][0] = lo[i][1] = up[i][0] = up[i][1] = 0.0f; rest[i] = 1; there[i] = 0; return; }
+    }
     float *x[2] = {l, r};
     for (int c = 0; c < 2; c++) {
         lo[i][c] = flush(lo[i][c] + (*x[c] - lo[i][c]) * 0.069f);    /* below about 250 Hz */
@@ -945,6 +951,7 @@ static float free16;                         /* the effects' clock while stopped
 
 #include "drums.h"
 #include "live.h"
+#include "layers.h"
 
 static void engine_frame(float *outl, float *outr)
 {
@@ -1131,6 +1138,13 @@ static void engine_frame(float *outl, float *outr)
     float dhl = gl - dhz[0], dhr = gr - dhz[1];
     float *sd[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&dhl, &dhr}};
 
+    float lyr[5] = {0.0f};                   /* LAYERS: past the tracks, before the reverb and the kick's gap */
+    {
+        static uint32_t n;
+        if (!(n++ & (LY_CTL - 1u))) ly_look(spb);
+        if (ly.on) PLAT_FAR(ly_sum)(lyr);
+    }
+
     /* delay: dotted eighth */
     static float dlf;                        /* it glides to a new tempo, between two samples: a clock that breathes makes no ticks */
     const float dto = fm_clampf(spb * 3.0f, 16.0f, 8189.0f), dd = (dto - dlf) * 0.0004f;
@@ -1140,6 +1154,7 @@ static void engine_frame(float *outl, float *outr)
     float in = 0.0f;
     for (int i = 0; i < NT; i++) in += 0.5f * (*sd[i][0] + *sd[i][1]) * fx_dl[i];
     if (lv_echo) in += (float)lv_echo * 0.0035f * (bl + br + pl + pr + dhl + dhr) * lv_cg;      /* the whole but the lows */
+    in += lyr[4];
     echo[ei & 8191u] = TO16(in + e * 0.5f);
     ei++;
 
@@ -1164,6 +1179,7 @@ static void engine_frame(float *outl, float *outr)
     }
     float rl = 0.0f, rr = 0.0f;
     for (int i = 0; i < NT; i++) rl += *sd[i][0] * send[i], rr += *sd[i][1] * send[i];
+    rl += lyr[2]; rr += lyr[3];
     float wet2[2];
     PLAT_FAR(reverb)(rl, rr, fb, damp, wet2);
     float wl = wet2[0], wr = wet2[1];
@@ -1172,7 +1188,7 @@ static void engine_frame(float *outl, float *outr)
     if (FX_KEEP >> FX_CYMBAL & 1u) cymbal_frame(spb, cg, &cl, &cr);
     else (void)cg;
     const float side = glue_side(dk, bl, spb);
-    float l = bl * glue_bk + (pl + ql + sl + cl) * side + gl, r = br * glue_bk + (pr + qr + sr + cr) * side + gr;
+    float l = bl * glue_bk + (pl + ql + sl + cl + lyr[0]) * side + gl, r = br * glue_bk + (pr + qr + sr + cr + lyr[1]) * side + gr;
     const float up = live_build(&l, &r);                     /* the tails go on when it cuts */
     l += (e * 0.7f + wl * wet) * side + up; r += (e * 0.7f + wr * wet) * side + up;
     static lfilt_t mf = {.pos = 50.0f};

@@ -393,7 +393,7 @@ static SMALL void bass_keys(uint32_t keys, uint32_t down)      /* the white keys
     else if (up && !ui.hold) pt_let(E_BASS);
     (void)gone;
     if (!wait) top = no ? order[no - 1] : (int8_t)-1;
-    for (int j = 0; j < NBS; j++) if (down >> BK[j] & 1u) { bs_snd = (uint8_t)j; app_say("SOUND:", BSN[j]); }
+    for (int j = 0; j < 4; j++) if (down >> BK[j] & 1u) { bs_snd = (uint8_t)(bs_snd == j ? j + 4 : j); app_say("SOUND:", BSN[j]); }
     if (down >> BK[4] & 1u) app_say("ACCENT", ""); else if (down >> BK[5] & 1u) app_say("SLIDE", ""); else if (down >> BK[6] & 1u) app_say("OCTAVE -", ""); else if (down >> BK[7] & 1u) app_say("OCTAVE +", "");
     if (down >> BK[8] & 1u) {
         const uint32_t l = bass_pend[0] % NBASSX;

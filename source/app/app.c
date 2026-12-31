@@ -46,7 +46,7 @@ static uint32_t pc_keys(uint32_t pcs)
 }
 static const char *const NOTE12[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
-enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_ENV, PG_LFO, PG_BASS, PG_DRUM, PG_LIVE, PG_MIX, PG_SEQ, PG_SMP, PG_MIDI };
+enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_ENV, PG_LFO, PG_BASS, PG_DRUM, PG_LIVE, PG_MIX, PG_SEQ, PG_SMP, PG_MIDI, PG_LAY };
 #define FX_ALL NT                            /* FX page target: break, pad or both */
 #define FX_TAP 350u                          /* shorter than this latches, longer is momentary */
 
@@ -302,6 +302,7 @@ static SMALL void drums_pack(void)
     dsv.p = dr_next; dsv.mute = dr_mute; dsv.vol = dr_vol; dsv.swing = dr_swing;
     for (int i = 0; i < NBU; i++) bl_pack(&dsv.bul[i], &bul[i]);
     pks_put(); memcpy(dsv.btk_, btkv, sizeof btkv); memcpy(dsv.vset, vset, sizeof vset);
+    for (int i = 0; i < NLY; i++) dsv.vset[V_BREAK][i].rate = ly_v[i];      /* a place LOOPS never used: 1.1.0 wrote 0 there, and its projects open without layers */
     for (int i = 0; i < 4; i++) { dsv.ver[i] = ver_next[i]; dsv.vdr[i] = vdr[i]; dsv.vbs[i] = vbs[i]; }
     dsv.steps = (uint8_t)((eng_steps & 13u) | (uint32_t)pad_free << 4 | (uint32_t)(brk_snap ^ 1u) << 5);
     for (int i = 0; i < NLOOP; i++) dsv.ltr[i] = loop[i].tr;
@@ -334,6 +335,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     memset(ptkv, 0, sizeof ptkv);
     for (int v = 0; v < NVER; v++) { memcpy(ptkv[v].e, dsv.ptk_[v].e, sizeof dsv.ptk_[v].e); ptkv[v].bars = dsv.ptk_[v].bars; memcpy(ptkv[v].x, dsv.ptk_[v].x, 3); for (int i = 0; i < PT_PADS; i++) mt_salt[v][i] = ptkv[v].e[i].x[0]; }
     memcpy(btkv, dsv.btk_, sizeof btkv); memcpy(vset, dsv.vset, sizeof vset);
+    for (int i = 0; i < NLY; i++) ly_v[i] = LIM(dsv.vset[V_BREAK][i].rate);
     eng_steps = dsv.steps & 13u; pad_free = dsv.steps >> 4 & 1u; brk_snap = (uint8_t)((dsv.steps >> 5 & 3u) ^ 1u); if (brk_snap > 2) brk_snap = 1;
     for (uint32_t i = 0; i < NSHOTS; i++) for (int k = 0; k < NSP; k++) smpp[i][k] = LIM(dsv.smpp[i][k]);
     for (int i = 0; i < 4; i++) { ver[i] = ver_next[i] = dsv.ver[i] % NVER; vdr[i] = dsv.vdr[i] % NDPAT; vbs[i] = dsv.vbs[i] % NBASSX; }
@@ -590,6 +592,7 @@ static SMALL void new_project(void)
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
     for (uint32_t i = 0; i < NALL; i++) bass_sel[i] = bass_pend[i] = 0;
     bass_vol = 70; bass_oct = 0;
+    for (int i = 0; i < NLY; i++) ly_v[i] = 0;
     st.slice = -1; st.audition = -1; st.shot = -1;
     st.brk_vol = 80; st.pad_vol = 70; st.color = 70; st.motion = 30;
     st.bpm = 0.0f; st.space = scene[0].space;
@@ -699,6 +702,7 @@ static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
      {{"WOBBLE", &lfm[MB_BASS][LF_WOB]}, {"TREMOLO", &lfm[MB_BASS][LF_TREM]}, {"RATE", &lfm[MB_BASS][LF_RATE]}, {"SWEEP", &lfm[MB_BASS][LF_SWEEP]}}},
     {{{"ATTACK", &edr[ED_ATT]}, {"DECAY", &edr[ED_DEC]}, {"TUNE", &edr[ED_TUNE]}, {"PUNCH", &edr[ED_PUNCH]}},
      {{"WOBBLE", &lfm[MB_DRUM][LF_WOB]}, {"TREMOLO", &lfm[MB_DRUM][LF_TREM]}, {"RATE", &lfm[MB_DRUM][LF_RATE]}, {"SWEEP", &lfm[MB_DRUM][LF_SWEEP]}}}};
+static const char *const LYN[NLY] = {"RUMBLE", "DRONE", "PULSE", "STEAM"};
 static const char *const EN[NENG] = {"LOOPS", "SYNTH", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
@@ -1270,7 +1274,7 @@ static SMALL void input_run(void)
     }
     if (down & 1u << B_FX) page(ui.page == PG_FX ? ui.home : PG_FX);
     if (down & 1u << B_GLO) { ui.help = 0; ui.leg = LG_MAP; page(PG_GLO); }      /* the legend; again: the machine's figures; then out */
-    if ((down & 1u << B_EDIT) && !sel) page(ui.page == PG_MIX ? PG_EQ : ui.page == PG_EQ ? ui.home : PG_MIX);     /* the mixer, the equalizer, out */
+    if ((down & 1u << B_EDIT) && !sel) page(ui.page == PG_MIX ? PG_EQ : ui.page == PG_EQ ? PG_LAY : ui.page == PG_LAY ? ui.home : PG_MIX);     /* the mixer, the equalizer, the layers, out */
     if (down & 1u << B_ENV) page(ui.page == PG_ENV ? ui.home : PG_ENV);
     if (down & 1u << B_LFO) page(ui.page == PG_LFO ? ui.home : PG_LFO);
     /* BREAK or PAD: EDIT and GLO keep the keys, SELECT and PRESETS of the one you came from */
@@ -1372,7 +1376,10 @@ static SMALL void input_run(void)
         }
     }
 
-    if (ui.page == PG_EQ) {
+    if (ui.page == PG_LAY) {
+        const int32_t d[NLY] = {d1, d2, d3, d4};
+        for (int k = 0; k < NLY; k++) knob(d[k], &ly_v[k], LYN[k]);
+    } else if (ui.page == PG_EQ) {
         const int32_t d[NEQ] = {d1, d2, d3};
         for (int k = 0; k < NEQ; k++)
             for (int i = 0; i < NT; i++)
@@ -1494,7 +1501,7 @@ static SMALL void input_run(void)
     }
     if (ui.page == PG_BASS && !eng_stepping()) {      /* the bass: its note, its sound */
         for (int i = 0; i < 16; i++) if (bass_nt >= 0 && bass_nt == bass_key(i)) klit |= 1u << WK[i];
-        klit |= 1u << BK[bs_snd];
+        klit |= 1u << BK[bs_snd & 3u];
         if (bl_fix(bass_pend[0] % NBASSX)) klit |= 1u << BK[8];
         if (ui.hold) klit |= 1u << BK[9];
     }
@@ -1549,7 +1556,7 @@ static SMALL void input_run(void)
             for (int i = 1; i <= NBD; i++) if (bd_on == i || (bd_req == i && blink)) klit |= 1u << WK[11 + i];
         }
     }
-    if (ui.page == PG_MIX) lit |= 1u << B_EDIT;
+    if (ui.page == PG_MIX || ui.page == PG_LAY) lit |= 1u << B_EDIT;
     if (ui.page == PG_FX) {                  /* white: what is on; black: where the one in hand goes */
         klit = 0;
         for (int k = 0; k < NFK; k++) if ((ui.fx_on | ui.fx_held) >> k & 1u) klit |= 1u << WK[k];
@@ -1767,7 +1774,7 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
         for (int k = 0; k < 256; k++) { const int i = bl_at(&ptk, k); if (i < 0) continue; if (!w--) { const pev_t *e = &ptk.e[i]; *got = what[3] == 'a' ? k : what[3] == 'l' ? e->len : what[3] == 'd' ? e->key & 255 : what[3] == 'n' ? ch_notes(e->key, iv) : e->key; break; } }
     }
     else if (!strcmp(what, "bl_n")) *got = pt_count(E_BASS); else if (!strcmp(what, "bl_bars")) *got = tk(E_BASS)->bars; else if (!strcmp(what, "bl_fix")) *got = bl_fix(bass_pend[0] % NBASSX);
-    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
+    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strncmp(what, "layer_", 6)) *got = ly_v[(what[6] - '0') & 3]; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
     else if (!strncmp(what, "bl_at", 5) || !strncmp(what, "bl_len", 6) || !strncmp(what, "bl_nt", 5) || !strncmp(what, "bl_fl", 5)) {      /* the line's notes, in order */
         const ptk_t *t = tk(E_BASS);
         int w = what[strlen(what) - 1] - '0';

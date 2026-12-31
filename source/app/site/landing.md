@@ -1,7 +1,7 @@
 # ROXTECH
 
 ROXTECH turns the M-VAVE FM-1 into a live groovebox for dark techno: industrial loops, a synth of metal and acid whose sequences
-never sound the same twice, bass and a hard drum machine, with a page made for playing live, sixteen effects, six projects and MIDI clock.
+never sound the same twice, an acid bass, four layers under it all and a hard drum machine, with a page made for playing live, sixteen effects, six projects and MIDI clock.
 
 This is version {{VERSION}}. You install it at your own risk, and the installer can put M-VAVE's own firmware back.
 

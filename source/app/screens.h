@@ -957,7 +957,29 @@ static void draw_eq(int32_t o)               /* the curve the four knobs make; A
     for (int k = 0; k < 4; k++) dial_col(k, o + 166, N[k], v[k] * 10, v[k], 1, SOFT);
     box(0, o + 203, 240, 1, LINE);
     hint(6, o + 209, "K1-K4: LOW MID HIGH FILTER");
-    hint(6, o + 222, "SELECT: TRACK    50: FLAT    EDIT: OUT");
+    hint(6, o + 222, "SELECT: TRACK  50: FLAT    EDIT: LAYERS");
+    sweep(o);
+}
+static SMALL void draw_lay(int32_t o)              /* four layers, a knob each: how much, and what it is doing now */
+{
+    static const char *const SAY[NLY] = {"THE KICK'S BIG ROOM", "METAL THAT HUMS", "THREES OVER THE FOUR", "AIR, BROKEN UP"};
+    char t[8];
+    (void)title(o + 5, "LAYERS");
+    ps_right(234, o + 7, &FONT_XS, "UNDER THE REST", SOFT);
+    box(0, o + 21, 240, 1, LINE);
+    for (int i = 0; i < NLY; i++) {
+        const int32_t y = o + 26 + i * 47;
+        const int v = ly_v[i], n = (v * 30 + 50) / 100, now = st.playing ? (int)(ly.g[i] * (i == LY_RUMBLE ? 100.0f : i == LY_DRONE ? 260.0f : i == LY_PULSE ? 150.0f : 145.0f) + 0.5f) : 0;
+        chip(3, y, 234, 43, PAN0);
+        t[0] = 'K'; t[1] = (char)('1' + i); t[2] = 0;
+        ps_text(9, y + 5, &FONT_XS, t, TFAINT);
+        ps_text(30, y + 3, &FONT_S, LYN[i], v ? C_WHITE : SOFT);
+        ps_right(200, y + 5, &FONT_XS, SAY[i], v ? SOFT : TFAINT);
+        num(t, v);
+        ps_right(232, y + 3, &FONT_S, v ? t : "OFF", v ? HI : TFAINT);
+        for (int k = 0; k < 30; k++) box(15 + k * 7, y + 23, 5, 14, k < n ? (k < now ? C_WHITE : heat((uint32_t)k * 20u / 29u + 8u)) : DIM1);
+    }
+    hint(6, o + 222, "K1-K4: HOW MUCH   0: OFF    EDIT: OUT");
     sweep(o);
 }
 static SMALL void fx_sign(int k, int32_t x, int32_t y, uint16_t c)      /* what an effect does, in a line: 12 heights, 0 up .. 9 down */
@@ -1190,7 +1212,7 @@ void app_splash(void) { lcd_fill(0, 0, 240, 240, RGB(0, 0, 0)); }
 static void theme(void)                      /* each page a green of its own */
 {
     static const uint16_t H[5] = {RAW(83, 255, 34), RAW(121, 255, 59), RAW(128, 255, 81), RAW(87, 255, 26), RAW(106, 255, 41)};
-    const int flat = ui.page == PG_FX || ui.page == PG_EQ || ui.page == PG_GLO || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI;
+    const int flat = ui.page == PG_FX || ui.page == PG_EQ || ui.page == PG_LAY || ui.page == PG_GLO || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI;
     const int k = flat ? 3 : ui.page == PG_ENV || ui.page == PG_LFO ? ui.mod_to : ui.home == PG_PAD ? 1 : ui.home == PG_BASS ? 2 : ui.home == PG_DRUM ? 3 : ui.home == PG_LIVE ? 4 : 0;
     INK = ICE; HI = H[k]; SOFT = RAW(124, 200, 89); LINE = RAW(21, 81, 15); TFAINT = RAW(65, 133, 47); DIM0 = RAW(11, 50, 9); DIM1 = RAW(4, 21, 3);
     static const uint16_t S[9] = {RAW(3, 17, 2), RAW(7, 42, 6), RAW(15, 88, 10), RAW(29, 147, 15), RAW(51, 207, 21), RAW(86, 255, 34), RAW(133, 255, 71), RAW(181, 255, 128), RAW(222, 255, 190)};
@@ -1208,10 +1230,10 @@ static void draw(void)
 {
     theme();
     look_tick();
-    const int whole = ui.pj || ui.page == PG_FX || ui.page == PG_GLO || ui.page == PG_EQ || ui.page == PG_MIX;
+    const int whole = ui.pj || ui.page == PG_FX || ui.page == PG_GLO || ui.page == PG_EQ || ui.page == PG_LAY || ui.page == PG_MIX;
     look_mode((uint8_t)(1 + whole));
     if (whole) {
-        void (*const f)(int32_t) = ui.pj ? draw_proj : ui.page == PG_FX ? draw_fx : ui.page == PG_GLO ? draw_glo : ui.page == PG_EQ ? draw_eq : draw_mix;
+        void (*const f)(int32_t) = ui.pj ? draw_proj : ui.page == PG_FX ? draw_fx : ui.page == PG_GLO ? draw_glo : ui.page == PG_EQ ? draw_eq : ui.page == PG_LAY ? draw_lay : draw_mix;
         strip(0, 0, 120, 0, f, 0);
         if (hands_moved()) return;
         strip(1, 120, 120, -120, f, 0);

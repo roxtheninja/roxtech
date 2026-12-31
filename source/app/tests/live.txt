@@ -58,5 +58,7 @@ tapkey w1
 tap EDIT
 expect page 4
 tap EDIT
+expect page 14
+tap EDIT
 expect page 9
 tap PLAY

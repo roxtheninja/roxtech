@@ -53,6 +53,9 @@ tap EDIT
 wait 600
 shot eq
 tap EDIT
+wait 700
+shot layers
+tap EDIT
 wait 300
 tap ENV
 wait 600

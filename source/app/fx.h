@@ -56,8 +56,16 @@ static void fx_ramp(void)
         uint32_t m = fx_mask[i] | (i == T_BREAK ? brk_fx : 0u);
         if (guard >= 3) m &= ~(FB(FX_PHASER) | FB(FX_SWEEP));      /* the guard's last steps: the dearest go, fading, before the sound can break */
         if (guard >= 4) m &= ~(FB(FX_DRIVE) | FB(FX_CRUSH));
-        for (int e = 0; e < NFX; e++)
-            fxg[i][e] = flush(fxg[i][e] + ((float)(m >> e & 1u) - fxg[i][e]) * 0.092f);
+        static uint32_t was[NT];             /* settled: 255 looks with the same effects, and they are all the way in or out */
+        static uint8_t same[NT];
+        static float sum[NT];
+        if (m != was[i]) { was[i] = m; same[i] = 0; }
+        const int still = same[i] == 255u;
+        if (!still) {
+            same[i]++;
+            for (int e = 0; e < NFX; e++)
+                fxg[i][e] = same[i] == 255u ? (float)(m >> e & 1u) : flush(fxg[i][e] + ((float)(m >> e & 1u) - fxg[i][e]) * 0.092f);
+        }
         float rv = (float)fx_am[i][AM_REVERB] * 0.02f, dl = (float)fx_am[i][AM_DELAY] * 0.007f;
         float dr = guard >= 4 ? 0.0f : (float)fx_am[i][AM_DRIVE] * 0.01f;
         rv += (3.0f - rv) * fxg[i][FX_REVERB];
@@ -66,9 +74,12 @@ static void fx_ramp(void)
         fx_rv[i] += (rv - fx_rv[i]) * 0.063f;
         fx_dl[i] = flush(fx_dl[i] + (dl - fx_dl[i]) * 0.092f);
         fx_dr[i] = flush(fx_dr[i] + (dr - fx_dr[i]) * 0.092f);
-        float act = fx_dr[i];
-        for (int e = 0; e < NFX; e++)
-            if (e != FX_REVERB && e != FX_DELAY && e != FX_FREEZE) act += fxg[i][e];
+        if (!still) {
+            sum[i] = 0.0f;
+            for (int e = 0; e < NFX; e++)
+                if (e != FX_REVERB && e != FX_DELAY && e != FX_FREEZE) sum[i] += fxg[i][e];
+        }
+        const float act = fx_dr[i] + sum[i];
         fx_act[i] = act;
         const float *g = fxg[i];
         fx_idle[i] = act < 0.001f && !fx_am[i][AM_CHORUS] && FXG(FX_CHORUS) < 0.001f && FXG(FX_VIBRATO) < 0.001f && FXG(FX_TAPESTOP) < 0.001f
