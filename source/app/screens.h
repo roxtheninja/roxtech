@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXDRUM's screens (look.h draws them). Every page is a picture of what is there; what moves by itself (lights that go out, needles,
+/* ROXTECH's screens (look.h draws them). Every page is a picture of what is there; what moves by itself (lights that go out, needles,
  * the sea) moves in look_tick, once a frame. */
 static struct {
     uint8_t flash[NDR], seen[NDR], shot[NSHOTS];      /* the light of each hit, going out */
@@ -76,20 +76,25 @@ static void look_tick(void)
     if (ui.page != lk.page) { lk.page = ui.page; lk.page_t = now; }
 }
 static int page_in(void) { const uint32_t t = plat_ms() - lk.page_t; return lk_slow || t > 180u ? 256 : (int)(t * 256u / 180u); }      /* 0..256: how much of a new page is in */
-static SMALL void sweep(int32_t o)                 /* a new page comes in behind a chequered flag */
+static SMALL void sweep(int32_t o)                 /* a new page comes in behind a hazard tape */
 {
     const int k = page_in();
     if (k >= 256) return;
     if (dry) { note((uint32_t)k, 99u); return; }
     const int32_t x = k * 280 / 256;
     if (x < 240) cv_rect(x, 0, 240 - x, (int32_t)cv_h, C_BLACK);
-    for (int32_t y = -(o & 7); y < (int32_t)cv_h; y += 8) for (int32_t i = 0; i < 5; i++) if (((y - o) >> 3 ^ i) & 1) cv_rect(x - i * 8, y, 8, 8, i < 2 ? ICE : HI);
+    for (int32_t y = 0; y < (int32_t)cv_h; y++) {
+        const int32_t q = (y - o) & 15;       /* slanted, twelve wide */
+        cv_rect(x - 12, y, 12, 1, C_BLACK);
+        if (q < 12) cv_rect(x - 12 + (q < 4 ? 0 : q - 4), y, q < 4 ? q + 1 : 12 - (q - 4), 1, HI);
+        cv_rect(x, y, 1, 1, ICE);
+    }
 }
 
-static int32_t title(int32_t y, const char *s)          /* three stripes and a name; where it ends */
+static int32_t title(int32_t y, const char *s)          /* the sign and a name; where it ends */
 {
     const int32_t in = (256 - page_in()) / 5;
-    for (int k = 0; k < 3; k++) slant(3 + k * 5 - in, y + 1, 3, 9, 3, k == 0 ? DIM0 : k == 1 ? mixc(NIGHT, HI, 18) : HI);
+    if (dry) note4(4 - in, y, 13, 13, HI); else gl_bits(4 - in, y - 1, RS_D, RS_W, RS_W, HI);
     ps_text(22 - in, y - 1, &FONT_S, s, INK);
     return 22 + ps_w(&FONT_S, s);
 }
@@ -103,7 +108,7 @@ static SMALL void dial_col(int i, int32_t y, const char *nm, int32_t v, int32_t 
     const int32_t b = y + (show >= 0 ? 25 : 17);
     box(x, b, w, 2, DIM0);
     if (mid) box(x + z, b - 2, 1, 6, TFAINT);
-    if (at > z) gh(x + z, b, at - z, 2, w - z, RAW(0, 50, 170), heat(t)); else if (at < z) box(x + at, b, z - at, 2, heat(t / 2u + 8u));
+    if (at > z) gh(x + z, b, at - z, 2, w - z, RAW(28, 154, 15), heat(t)); else if (at < z) box(x + at, b, z - at, 2, heat(t / 2u + 8u));
     star(x + at, b, ICE, 26);
 }
 
@@ -144,7 +149,7 @@ static void draw_loopbar(void)               /* under the header: the bar going 
 static SMALL void draw_header(int32_t o)
 {
     (void)o;
-    static const char *const HOMES[5] = {"LIVE", "DRUMS", "BREAK", "PADS", "BASS"};
+    static const char *const HOMES[5] = {"LIVE", "DRUMS", "LOOPS", "GRAIN", "BASS"};
     char head[24] = "", count[8] = "REC  4", v[8];
     const char *nm = "";                     /* what is on: the pattern, the break, the pad, the line */
     int wait = 0;
@@ -209,7 +214,7 @@ static SMALL void draw_live(int32_t o)
         else {
             const int32_t w = (int32_t)(lk.lv[i] * 32.0f), p = (int32_t)(lk.pk[i] * 32.0f);
             box(x + 21, 98, 32, 3, DIM1);
-            if (w > 0) gh(x + 21, 98, w, 3, 32, RAW(0, 60, 190), ICE);
+            if (w > 0) gh(x + 21, 98, w, 3, 32, RAW(35, 177, 18), ICE);
             if (p > 1) box(x + 20 + p, 97, 1, 5, ICE);
         }
     }
@@ -236,11 +241,11 @@ static SMALL void draw_drums(int32_t o)
 {
     (void)o;
     const dtrk_t *p = dpat[dr_next];
-    gr(0, 0, 240, 41, C_BLACK, RAW(0, 14, 52));
+    gr(0, 0, 240, 41, C_BLACK, RAW(4, 35, 3));
     for (int t = 0; t < NDR; t++) {
         const int32_t cx = 15 + t * 30;
         const int me = t == dru.trk, off = dr_mute >> t & 1u;
-        if (me) { gr(cx - 14, 0, 28, 41, RAW(0, 20, 70), RAW(0, 62, 170)); box(cx - 14, 40, 28, 2, ICE); }
+        if (me) { gr(cx - 14, 0, 28, 41, RAW(7, 51, 5), RAW(31, 154, 15)); box(cx - 14, 40, 28, 2, ICE); }
         drum_shape(t, cx, 21, dset[t].kit, off, off ? 0u : (uint32_t)lk.flash[t] >> 3, me);
     }
     box(0, 41, 240, 1, LINE);
@@ -256,7 +261,7 @@ static SMALL void draw_drums(int32_t o)
             const int32_t x = 51 + k * 11 + (k >> 2) * 4, b = k + 16 * dru.bar;
             const int on = p[t].on >> b & 1u, ac = p[t].acc >> b & 1u, here = b == now;
             if (b >= p[t].len) { box(x + 4, y + 5, 2, 1, DIM0); continue; }
-            box(x, y, 10, 11, here ? RAW(0, 70, 190) : k & 4 ? RAW(3, 14, 40) : PAN0);
+            box(x, y, 10, 11, here ? RAW(38, 177, 18) : k & 4 ? RAW(5, 26, 4) : PAN0);
             if (on) {
                 const uint16_t c = off ? TFAINT : here ? C_WHITE : ac ? ICE : HI;
                 if (ac) box(x, y, 10, 11, c); else box(x + 1, y + 2, 8, 7, c);
@@ -281,7 +286,7 @@ static SMALL void draw_eng(int32_t o)
     (void)nm; (void)wait;
     ps_text(8, 3, &FONT_S, "STEPS", INK);
     if (e == E_BREAK) cat(t, btk.only ? "SLICES ONLY" : "LOOP + SLICES");
-    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS PADS"); }
+    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS GRAIN"); }
     ps_text(56, 4, &FONT_XS, t, HI);
     t[0] = (char)('A' + ver_next[e]); t[1] = 0; cat(t, e != E_BREAK && !bs_seq ? " OFF  " : "  ");
     cat(t, "BAR "); num(v, dru.bar + 1); cat(t, v); cat(t, "  LEN "); num(v, n); cat(t, v);
@@ -294,7 +299,7 @@ static SMALL void draw_eng(int32_t o)
         const int c = k & 15, held = k == dru.step;
         const int32_t x = 3 + (c & 7) * 29 + (c >> 2 & 1) * 3, y = c < 8 ? 20 : 83;
         if (k >= n) { box(x + 11, y + 28, 5, 1, LINE); continue; }
-        chip(x, y, 27, 57, held ? ICE : k == now ? HI : on ? mixc(NIGHT, HI, 20) : c & 4 ? RAW(3, 14, 40) : PAN0);
+        chip(x, y, 27, 57, held ? ICE : k == now ? HI : on ? mixc(NIGHT, HI, 20) : c & 4 ? RAW(5, 26, 4) : PAN0);
         if (c % 4 == 0) box(x + 2, y + 2, 3, 3, held || on ? C_WHITE : TFAINT);
         if (k < until) box(x, y + 50, 27, 3, ICE);
         if (!on) continue;
@@ -348,14 +353,14 @@ static SMALL void draw_brk(int32_t o)
     const float at = (float)brk_key + (float)brk_ph / 256.0f;
     const int32_t px = 8 + (int32_t)(at * 14.0f);
     take_head(E_BREAK);
-    gr(0, 13, 240, SKY_ - 13, C_BLACK, RAW(0, 22, 80));
-    if (live) gr(8 + brk_key * 14, 13, 14, SKY_ - 13, C_BLACK, RAW(0, 76, 210));
+    gr(0, 13, 240, SKY_ - 13, C_BLACK, RAW(8, 60, 6));
+    if (live) gr(8 + brk_key * 14, 13, 14, SKY_ - 13, C_BLACK, RAW(45, 200, 20));
     for (int i = 0; i <= 16; i++) box(8 + i * 14, i & 3 ? SKY_ - 3 : 13, 1, i & 3 ? 3 : 3, i & 3 ? TFAINT : SOFT);
     for (int i = 0; i < 224; i++) {          /* the higher, the brighter; what has just sounded brighter still */
         const int32_t h = 1 + bw_pk[i] * 40 / 255, d = px - 8 - i;
         const int hot = live && d >= 0 && d < 14;
         box(8 + i, SKY_ - h, 1, h, hot ? C_WHITE : heat((uint32_t)bw_pk[i] * 24u / 255u + 1u));
-        if (h > 6 && !hot) box(8 + i, SKY_ - h / 3, 1, h / 3, RAW(0, 44, 150));
+        if (h > 6 && !hot) box(8 + i, SKY_ - h / 3, 1, h / 3, RAW(23, 131, 13));
     }
     float lo = (float)brk_key, hi = live ? lo + 1.0f : lo, bm = at;
     if (k >= 0) { const keyset_t *q = &kset[k]; lo = (float)k + (float)KSTART(q) / 16.0f; hi = lo + klen(q->len); if (hi > 16.0f) hi = 16.0f; bm = lo + (hi - lo) * (float)brk_ph / 256.0f; }
@@ -378,7 +383,7 @@ static SMALL void draw_brk(int32_t o)
     for (int i = 0; i < 16; i++) {           /* the sixteen keys, at the foot of their lanes */
         const int own = kset[i].len != 2 || kset[i].pitch || kset[i].mode || kset[i].decay, on = k >= 0 ? k == i : live && brk_key == i;
         num(t, i + 1);
-        box(8 + i * 14, SKY_ + FLR_, 13, 13, on ? ICE : i & 4 ? RAW(3, 14, 40) : PAN0);
+        box(8 + i * 14, SKY_ + FLR_, 13, 13, on ? ICE : i & 4 ? RAW(5, 26, 4) : PAN0);
         center(8 + i * 14, SKY_ + FLR_ + 1, 14, &FONT_XS, t, on ? C_BLACK : SOFT);
         if (own) box(8 + i * 14, SKY_ + FLR_ + 12, 13, 1, HI);
     }
@@ -416,11 +421,11 @@ static SMALL void draw_piano(int e)
             if (!bk) w++;
             if (bk != black) continue;
             if (!bk) {
-                if (g > 4u) gr(x, 14, 7, 26, mixc(RAW(24, 66, 150), HI, g), mixc(RAW(60, 118, 208), C_WHITE, g));
-                else { box(x, 14, 7, 26, RAW(40, 88, 180)); box(x, 36, 7, 4, RAW(66, 126, 218)); }
+                if (g > 4u) gr(x, 14, 7, 26, mixc(RAW(39, 133, 25), HI, g), mixc(RAW(87, 200, 53), C_WHITE, g));
+                else { box(x, 14, 7, 26, RAW(60, 167, 37)); box(x, 36, 7, 4, RAW(96, 212, 58)); }
             } else {
                 box(x - 3, 14, 5, 17, C_BLACK);
-                box(x - 2, 14, 3, 15, mixc(RAW(6, 20, 52), ICE, g));
+                box(x - 2, 14, 3, 15, mixc(RAW(8, 36, 6), ICE, g));
             }
         }
 }
@@ -469,7 +474,7 @@ static SMALL void draw_loop(int e_)                /* its chords, each as long a
 static void sea(void)                        /* three waves, one behind another, each lit at its crest; and what rises from them */
 {
     static const float F[3] = {0.0062f, 0.0101f, 0.0151f}, S[3] = {1.0f, -2.0f, 3.0f};
-    const uint16_t top[3] = {mixc(HI, DEEP, 14), mixc(HI, DEEP, 21), mixc(HI, NIGHT, 24)}, deep[3] = {RAW(0, 26, 92), RAW(0, 16, 60), RAW(0, 8, 30)}, edge[3] = {mixc(HI, ICE, 22), HI, mixc(HI, DEEP, 14)};
+    const uint16_t top[3] = {mixc(HI, DEEP, 14), mixc(HI, DEEP, 21), mixc(HI, NIGHT, 24)}, deep[3] = {RAW(10, 71, 7), RAW(5, 42, 4), RAW(2, 18, 2)}, edge[3] = {mixc(HI, ICE, 22), HI, mixc(HI, DEEP, 14)};
     uint16_t lut[3][16][4];                  /* in dots, as the rest */
     for (int l = 0; l < 3; l++) for (int32_t i = 0; i < 16; i++) dth(lut[l][i], top[l], deep[l], (uint32_t)i * 17u, i);
     const float up = lk.up, ph = lk.ph;
@@ -520,7 +525,7 @@ static SMALL void draw_take(int32_t o)
     take_head(e);
     draw_piano(e);
     draw_loop(e);
-    gr(0, 60, 240, 40, C_BLACK, RAW(0, 22, 84));
+    gr(0, 60, 240, 40, C_BLACK, RAW(9, 64, 6));
     if (bs) torus(194, 88, 15.0f + 4.0f * lk.up, 0.30f + 0.14f * lk.up, lk.rot, lk.rot * 2.0f);
     else {                                   /* the moon, and a star that goes round it with the loop */
         const float r = 19.0f + 2.5f * lk.up;
@@ -555,7 +560,7 @@ static SMALL void draw_take(int32_t o)
         if (bs) { q[0] = 0; cat(q, NOTEF[snd % 12]); two = q[1] != 0; num(q + 1 + two, snd / 12 - 1); }
         else { const int fr = (snd >> 8 & 31) == CH_FREE; chord_name(q, snd & 255, fr ? (int32_t)CH_OPEN | (snd >> 8 & 96) : snd >> 8 & 127); two = q[1] == '#' || q[1] == 'b'; if (fr) q[1 + two] = 0; }
         for (int k = 0; k < 2; k++) (void)big_text(8 - k, 95 - k, q, 0, k ? C_WHITE : C_BLACK);
-    } else if (pt_on(e) == 1) { if (plat_ms() % 800u < 560u) { chip(28, 82, 184, 17, HI); center(28, 84, 184, &FONT_S, bs ? "PLAY YOUR FIRST NOTE" : "PLAY YOUR FIRST CHORD", C_BLACK); } }
+    } else if (pt_on(e) == 1) { if (plat_ms() % 800u < 560u) { chip(28, 82, 184, 17, HI); center(28, 84, 184, &FONT_S, bs ? "PLAY YOUR FIRST NOTE" : "PLAY THE FIRST SOUND", C_BLACK); } }
     else if (!pt_count(e)) { chip(70, 82, 100, 17, HI); center(70, 84, 100, &FONT_S, "PRESS REC", C_BLACK); }
     if (bs) ps_right(234, 105, &FONT_XS, BSN[bs_snd], C_WHITE);
     for (int i = 0; i < 16; i++) {           /* the keys */
@@ -565,7 +570,7 @@ static SMALL void draw_take(int32_t o)
         box(x + 1, 140, 11, 2, on ? HI : rt ? ICE : LINE);
         chord_name(q, d, (int32_t)CH_OPEN | (bs ? 0 : acc > 0 ? 32 : acc < 0 ? 64 : 0));
         q[q[1] == '#' || q[1] == 'b' ? 2 : 1] = 0;
-        center(x, 125, 13, &FONT_XS, q, on ? C_BLACK : rt ? C_WHITE : RAW(150, 200, 255));
+        center(x, 125, 13, &FONT_XS, q, on ? C_BLACK : rt ? C_WHITE : RAW(173, 255, 120));
     }
     draw_menu();
     sweep(0);
@@ -612,7 +617,7 @@ static SMALL void draw_seq(int32_t o)
     for (int e = 0; e < NENG; e++) {
         const int32_t y = 2 + e * 28;
         const int me = e == ui.seq_to, tr = VS(e).tr, live = seq_is_on(e) || e == E_BREAK;
-        if (me) { box(0, y - 1, 240, 27, RAW(0, 26, 84)); box(0, y - 1, 2, 27, ICE); }
+        if (me) { box(0, y - 1, 240, 27, RAW(9, 64, 6)); box(0, y - 1, 2, 27, ICE); }
         emblem(e, 14, y + 9, 6.5f + lk.lv[e] * 2.0f, (uint32_t)(lk.lv[e] * 32.0f), live ? HI : TFAINT);
         ps_text(26, y + 4, &FONT_XS, EN[e], live ? (me ? INK : HI) : TFAINT);
         for (int i = 0; i < NVER; i++) {
@@ -631,7 +636,7 @@ static SMALL void draw_seq(int32_t o)
         ps_text(162, y + 13, &FONT_XS, t, tr ? HI : TFAINT);
         if (st.playing && live) {            /* how far into it: a line under its name */
             const int n = eng_len(e);
-            box(26, y + 18, 30, 2, LINE); gh(26, y + 18, 30 * (eng_now(e) + 1) / (n > 0 ? n : 1), 2, 30, RAW(0, 60, 190), ICE);
+            box(26, y + 18, 30, 2, LINE); gh(26, y + 18, 30 * (eng_now(e) + 1) / (n > 0 ? n : 1), 2, 30, RAW(35, 177, 18), ICE);
         }
     }
     t[0] = 0; cat(t, NOTE12[(sc_root + 2) % 12]); cat(t, " "); cat(t, SCALES[sc_type].name);
@@ -652,7 +657,7 @@ static SMALL void draw_smp(int32_t o)
         const int32_t y = 1 + (int32_t)i * 13;
         const int me = i == ui.smp;
         const uint32_t on = (uint32_t)lk.shot[i] >> 3;
-        if (me) { box(0, y - 1, 240, 13, RAW(0, 34, 104)); box(0, y - 1, 2, 13, ICE); }
+        if (me) { box(0, y - 1, 240, 13, RAW(13, 83, 8)); box(0, y - 1, 2, 13, ICE); }
         if (on > 4u) blob(11, y + 5, 4.0f + (float)on * 0.06f, 7, 0.3f, lk.rot * 4.0f, 1.0f, ICE); else blob(11, y + 5, 3.5f, 3, 0.12f, (float)i * 0.3f, 1.0f, me ? HI : TFAINT);
         ps_text(22, y, &FONT_XS, SHOTS[i].name, mixc(me ? INK : SOFT, C_WHITE, on));
         for (int k = 0; k < NSP; k++) {
@@ -722,7 +727,7 @@ static SMALL void draw_mod(int32_t o)
             num(t, *q[k].v);
             ps_right(x + 112, y, &FONT_XS, t, me ? heat((uint32_t)*q[k].v * 24u / 100u + 8u) : SOFT);
             box(x + 2, y + 13, 110, 1, DIM0);
-            gh(x + 2, y + 13, 110 * *q[k].v / 100, 1, 110, RAW(0, 50, 170), me ? ICE : SOFT);
+            gh(x + 2, y + 13, 110 * *q[k].v / 100, 1, 110, RAW(28, 154, 15), me ? ICE : SOFT);
             star(x + 2 + 109 * *q[k].v / 100, y + 13, me ? ICE : SOFT, me ? 24 : 12);
         }
     }
@@ -739,8 +744,8 @@ static SMALL void draw_eng_strip(int e)
     const char *a = A[e][e != E_PAD && (eng_steps >> e & 1u)], *b = B[e];
     const int loop = e == E_PAD || (e == E_BASS && !(eng_steps >> e & 1u)), rc = pt_on(e);
     if (loop) {                              /* PADS and BASS: what REC does next */
-        a = rc == 1 ? "THE LOOP STARTS WITH IT   REC: CANCEL" : rc ? "REC AGAIN: IT LOOPS   11: START OVER" : pt_count(e) ? "REC: NEW LOOP   11: CLEAR" : e == E_PAD ? "REC, PLAY CHORDS, REC: IT LOOPS" : "REC, PLAY NOTES, REC: IT LOOPS";
-        b = e == E_BASS ? (rc ? "HOLD 5: ACCENT  6: SLIDE  7 8: OCTAVE" : "1-4: SOUND  5-8: HOLD  SEL+PLAY: IDEAS") : rc ? "BLACK 1-8: COLOUR   9: CHORDS/NOTES" : "1-8: COLOUR  9: NOTES  SEL+PLAY: IDEAS";
+        a = rc == 1 ? "THE LOOP STARTS WITH IT   REC: CANCEL" : rc ? "REC AGAIN: IT LOOPS   11: START OVER" : pt_count(e) ? "REC: NEW LOOP   11: CLEAR" : e == E_PAD ? "REC, PLAY, REC: IT LOOPS" : "REC, PLAY NOTES, REC: IT LOOPS";
+        b = e == E_BASS ? (rc ? "HOLD 5: ACCENT  6: SLIDE  7 8: OCTAVE" : "1-4: SOUND  5-8: HOLD  SEL+PLAY: IDEAS") : rc ? "BLACK 1-8: COLOUR   9: CHORDS/NOTES" : "1-8: COLOUR  9: NOTES  SEL+PLAY: DICE";
     }
     hint(6, 2, a);
     hint(6, 12, b);
@@ -804,7 +809,7 @@ static SMALL void draw_foot(int32_t o)
         hint(6, 16, ui.page == PG_LFO ? "SEL: ENV KNOBS    KEYS: PLAY IT" : "SEL: LFO KNOBS    KEYS: PLAY IT");
     }
     if (IS_HOME(ui.page))                    /* where HOME goes */
-        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: BREAK" : ui.page == PG_BREAK ? "HOME: PADS" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
+        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: GRAIN" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
     const int drm = ui.page == PG_DRUM, all = drm && sel, figure = ui.page != PG_SEQ && ui.page != PG_MIDI && !(e == E_BREAK && br_key >= 0);
     const char *KN[4];
     int32_t v[4];
@@ -854,7 +859,7 @@ static SMALL void draw_foot(int32_t o)
 static SMALL void draw_menu(void)
 {
     if (!mn.kind || plat_ms() >= mn.until) { if (!dry) mn.kind = MN_NONE; return; }
-    static const char *const TITLE[10] = {"", "PADS", "BREAK", "CHORD", "MODE", "BASS LINE", "FILL", "DRUMS", "BASS SOUND", "SCALE"};
+    static const char *const TITLE[10] = {"", "GRAIN", "LOOPS", "COLOUR", "MODE", "BASS LINE", "FILL", "DRUMS", "BASS SOUND", "SCALE"};
     static const char *const BY[10] = {"", "PRESETS", "PRESETS", "ALGO", "K3", "PRESETS", "SELECT", "PRESETS", "ALGO", "PRESETS"};
     uint8_t list[NPRE];
     int n = 0, at = 0;
@@ -886,7 +891,7 @@ static SMALL void draw_menu(void)
 /* ---- the pages that take the whole screen, in two halves: o is 0, or -120 for the lower one ---- */
 static SMALL void draw_mix(int32_t o)              /* five channels and the whole, each with its meter */
 {
-    static const char *const N[6] = {"BREAK", "PADS", "BASS", "DRUMS", "SAMPL", "MAIN"}, *const K[6] = {"K1", "K2", "K3", "K4", "S+K1", "S+K2"};
+    static const char *const N[6] = {"LOOPS", "GRAIN", "BASS", "DRUMS", "SAMPL", "MAIN"}, *const K[6] = {"K1", "K2", "K3", "K4", "S+K1", "S+K2"};
     const uint8_t v[6] = {st.brk_vol, st.pad_vol, bass_vol, dr_vol, shot_vol, main_vol};
     char t[8];
     (void)title(o + 5, "MIXER");
@@ -900,7 +905,7 @@ static SMALL void draw_mix(int32_t o)              /* five channels and the whol
         ps_text(x, o + 25, &FONT_S, t, off ? TFAINT : heat((uint32_t)v[i] * 24u / 100u + 8u));
         box(x, o + 42, 19, 128, PAN1);
         for (int k = 0; k < 6; k++) box(x, o + 44 + k * 25, 19, 1, DIM0);
-        if (off) gr(x, fy, 19, h, LINE, DIM1); else gr(x, fy, 19, h, i == 5 ? ICE : mixc(HI, ICE, 6), RAW(0, 40, 150));      /* the fader */
+        if (off) gr(x, fy, 19, h, LINE, DIM1); else gr(x, fy, 19, h, i == 5 ? ICE : mixc(HI, ICE, 6), RAW(22, 131, 13));      /* the fader */
         box(x - 1, fy - 1, 21, 3, off ? SOFT : C_WHITE);
         if (i < NLM) {                       /* the meter: lamps, and where it has been */
             const int n = off ? 0 : (int)(lk.lv[i] * 25.0f + 0.5f), top = (int)(lk.pk[i] * 25.0f + 0.5f);
@@ -921,7 +926,7 @@ static SMALL void draw_mix(int32_t o)              /* five channels and the whol
 }
 static void draw_eq(int32_t o)               /* the curve the four knobs make; ALL shows the break's */
 {
-    static const char *const TO[NT + 1] = {"BREAK", "PADS", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
+    static const char *const TO[NT + 1] = {"LOOPS", "GRAIN", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
     const int c = ui.eq_to < NT ? ui.eq_to : 0;
     const int32_t v[4] = {eq_v[c][0], eq_v[c][1], eq_v[c][2], st.djf[c]};
     tabs(TO, NT + 1, ui.eq_to, o);
@@ -970,8 +975,8 @@ static SMALL void fx_sign(int k, int32_t x, int32_t y, uint16_t c)      /* what 
 }
 static void draw_fx(int32_t o)               /* the sixteen effects, each with its sign and a lamp a track; over them, the tracks of the one in hand; under them, the knobs */
 {
-    static const char *const TO[NT + 1] = {"BREAK", "PADS", "BASS", "SAMPLES", "DRUMS", "ALL TRACKS"};
-    static const char *const RT[NT] = {"BREAK", "PADS", "BASS", "DRUMS", "SAMPL"};
+    static const char *const TO[NT + 1] = {"LOOPS", "GRAIN", "BASS", "SAMPLES", "DRUMS", "ALL TRACKS"};
+    static const char *const RT[NT] = {"LOOPS", "GRAIN", "BASS", "DRUMS", "SAMPL"};
     static const char *const NAME[NFK] = {"LOWPASS", "HIPASS", "SWEEP", "PHASER", "DRIVE", "CRUSH", "REVERB", "DELAY",
                                           "GATE 8", "GATE 16", "PUMP", "FREEZE", "ROLL 8", "ROLL 16", "REVERSE", "TAPE"};
     static const char *const AM[NAM] = {"CHORUS", "REVERB", "DELAY", "DRIVE"}, *const CH[NAM] = {"FILTER", "LEVEL", "LOW", "HIGH"};
@@ -1025,7 +1030,7 @@ static SMALL void draw_glo(int32_t o)              /* GLO: the legend of the con
     ps_right(234, o + 10, &FONT_XS, ui.help ? "" : "LEGEND", TFAINT);
     box(0, o + 27, 240, 1, HI);
     if (ui.help) {
-        static const char *const L[2] = {"CPU NOW", "CPU PEAK"}, *const M[4] = {"DROPOUTS", "GUARD NOW/MAX", "PADS", "VERSION"};
+        static const char *const L[2] = {"CPU NOW", "CPU PEAK"}, *const M[4] = {"DROPOUTS", "GUARD NOW/MAX", "GRAINS", "VERSION"};
         const int32_t q[2] = {(int32_t)plat_cpu_pct(), (int32_t)ui.cpu_peak};
         for (int i = 0; i < 2; i++) {
             const int32_t x = 18 + i * 110, p = q[i] > 100 ? 100 : q[i];
@@ -1047,7 +1052,7 @@ static SMALL void draw_glo(int32_t o)              /* GLO: the legend of the con
         for (int i = 0; i < LG_LINES && LEG[ui.leg].l[i].t; i++) {
             const char *g = LEG[ui.leg].l[i].pg;
             const int32_t y = o + 42 + 24 * i;
-            if (same_text(g, at)) { box(0, y - 5, 240, 21, RAW(0, 34, 104)); box(0, y - 5, 2, 21, ICE); }      /* the page you came from */
+            if (same_text(g, at)) { box(0, y - 5, 240, 21, RAW(13, 83, 8)); box(0, y - 5, 2, 21, ICE); }      /* the page you came from */
             ps_text(8, y, &FONT_XS, g, HI);
             ps_text(58, y, &FONT_XS, LEG[ui.leg].l[i].t, INK);
         }
@@ -1111,29 +1116,29 @@ static SMALL void in_fm1(int32_t x0, int32_t y0)   /* 200 x 128, from the panel'
 {
     static const uint8_t KN[8][2] = {{21, 20}, {43, 20}, {21, 41}, {43, 41}, {122, 20}, {143, 20}, {164, 20}, {184, 20}};
     static const uint8_t AFTER[11] = {0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14};
-    const uint16_t B = RAW(0, 110, 255), T = RAW(70, 170, 255), D = RAW(0, 48, 140), K = RAW(0, 10, 30);
-    in_round(x0 - 1, y0 - 1, 202, 130, 10, RAW(150, 215, 255), RAW(0, 40, 120));
+    const uint16_t B = RAW(72, 255, 26), T = RAW(125, 255, 63), D = RAW(22, 121, 12), K = RAW(2, 18, 2);
+    in_round(x0 - 1, y0 - 1, 202, 130, 10, RAW(176, 255, 120), RAW(16, 99, 10));
     in_round(x0, y0, 200, 128, 9, B, D);
-    in_round(x0 + 60, y0 + 9, 47, 47, 5, C_BLACK, K);                    /* the screen, and a flag on it */
-    for (int32_t j = 0; j < 6; j++) for (int32_t i = 0; i < 6; i++) if ((i ^ j) & 1) cv_rect(x0 + 68 + i * 5, y0 + 17 + j * 5, 5, 5, mixc(NIGHT, T, (uint32_t)(6 + 5 * i)));
-    for (int i = 0; i < 8; i++) { in_round(x0 + KN[i][0] - 7, y0 + KN[i][1] - 7, 14, 14, 7, RAW(0, 30, 90), T); in_round(x0 + KN[i][0] - 6, y0 + KN[i][1] - 6, 12, 12, 6, K, C_BLACK); cv_rect(x0 + KN[i][0], y0 + KN[i][1] - 5, 1, 4, ICE); }
+    in_round(x0 + 60, y0 + 9, 47, 47, 5, C_BLACK, K);                    /* the screen, and the sign on it */
+    gl_bits(x0 + 64, y0 + 13, RB_D, RB_W, RB_W, T);
+    for (int i = 0; i < 8; i++) { in_round(x0 + KN[i][0] - 7, y0 + KN[i][1] - 7, 14, 14, 7, RAW(10, 69, 7), T); in_round(x0 + KN[i][0] - 6, y0 + KN[i][1] - 6, 12, 12, 6, K, C_BLACK); cv_rect(x0 + KN[i][0], y0 + KN[i][1] - 5, 1, 4, ICE); }
     in_round(x0 + 14, y0 + 53, 17, 8, 2, K, C_BLACK); in_round(x0 + 34, y0 + 53, 17, 8, 2, K, C_BLACK);
-    for (int i = 0; i < 12; i++) in_round(x0 + 116 + i % 6 * 13, y0 + 34 + i / 6 * 12, 11, 10, 2, RAW(0, 22, 64), C_BLACK);
-    in_round(x0 + 7, y0 + 67, 186, 55, 4, C_BLACK, RAW(0, 18, 50));
+    for (int i = 0; i < 12; i++) in_round(x0 + 116 + i % 6 * 13, y0 + 34 + i / 6 * 12, 11, 10, 2, RAW(6, 45, 5), C_BLACK);
+    in_round(x0 + 7, y0 + 67, 186, 55, 4, C_BLACK, RAW(4, 33, 3));
     for (int i = 0; i < 11; i++) in_round(x0 + 9 + (AFTER[i] + 1) * 23 / 2 - 4, y0 + 70, 8, 18, 4, T, D);
     for (int i = 0; i < 16; i++) in_round(x0 + 11 + i * 23 / 2, y0 + 91, 9, 28, 4, i & 3 ? B : ICE, i & 3 ? D : B);
 }
-static void in_name(int32_t o, int32_t ms)   /* the name, leaning, three stripes behind it; a light runs over it from left to right */
+static void in_name(int32_t o, int32_t ms)   /* the name, three stripes behind it; a light runs over it from left to right */
 {
     const int32_t x0 = 240 - RL_W - 8, y0 = o + 6, gl = ms * 420 / 900 - 60, come = ms < 260 ? 260 - ms : 0;
     for (int k = 0; k < 3; k++) {
         const int32_t w = 9;
-        for (int32_t r = 0; r < RL_H; r++) { uint16_t q[4]; dth(q, k == 0 ? RAW(0, 40, 130) : k == 1 ? RAW(0, 80, 210) : RAW(40, 150, 255), k == 0 ? RAW(0, 16, 60) : k == 1 ? RAW(0, 34, 120) : RAW(0, 80, 220), (uint32_t)(r * 256 / RL_H), r); row4(4 + k * 13 + (RL_H - r) / 4 - come, y0 + r, w, q); }
+        for (int32_t r = 0; r < RL_H; r++) { uint16_t q[4]; dth(q, k == 0 ? RAW(18, 110, 11) : k == 1 ? RAW(46, 200, 20) : RAW(104, 255, 45), k == 0 ? RAW(5, 42, 4) : k == 1 ? RAW(16, 99, 10) : RAW(49, 212, 21), (uint32_t)(r * 256 / RL_H), r); row4(4 + k * 13 + (RL_H - r) / 4 - come, y0 + r, w, q); }
     }
-    gl_bits(x0 + 2, y0 + 3, RL_D, RL_W, RL_H, RAW(0, 30, 96));
+    gl_bits(x0 + 2, y0 + 3, RL_D, RL_W, RL_H, RAW(11, 75, 8));
     for (int32_t r = 0; r < RL_H; r++) {
         uint16_t q[4];
-        dth(q, RAW(236, 248, 255), RAW(0, 104, 246), (uint32_t)(r * 256 / RL_H), r);
+        dth(q, RAW(221, 255, 188), RAW(66, 244, 24), (uint32_t)(r * 256 / RL_H), r);
         for (int32_t i = 0, n = r * RL_W; i < RL_W; i++, n++) {
             const uint32_t a = RL_D[n >> 2] >> (2 * (n & 3)) & 3u;
             if (!a) continue;
@@ -1144,7 +1149,7 @@ static void in_name(int32_t o, int32_t ms)   /* the name, leaning, three stripes
     }
 }
 #define INTRO_MS 1700u
-static SMALL void in_floor(int32_t o, uint32_t ms)       /* under the machine: the track, and the lamps that count down */
+static SMALL void in_floor(int32_t o, uint32_t ms)       /* under the machine: the floor, and the lamps that count down */
 {
     road(o, 44, 0.0f, 30.0f, (float)ms * 0.0045f, 0.0f, 0.0f);
     box(0, o, 240, 1, HI);
@@ -1162,7 +1167,7 @@ static SMALL void intro_step(void)
         for (int band = 0; band < 2; band++) {
             const int32_t o = -120 * band;
             look_begin(120, 120u * (uint32_t)band);
-            gr(0, o + 54, 240, 142, C_BLACK, RAW(0, 24, 84));
+            gr(0, o + 54, 240, 142, C_BLACK, RAW(9, 64, 6));
             in_name(o, 0);
             in_fm1(20, o + 62);
             in_floor(o + 196, 0);
@@ -1182,13 +1187,13 @@ static SMALL void intro_step(void)
 void app_splash(void) { lcd_fill(0, 0, 240, 240, RGB(0, 0, 0)); }
 
 /* ---- a frame ---- */
-static void theme(void)                      /* each page a blue of its own */
+static void theme(void)                      /* each page a green of its own */
 {
-    static const uint16_t H[5] = {RAW(20, 120, 255), RAW(64, 168, 255), RAW(96, 136, 255), RAW(0, 146, 255), RAW(34, 164, 255)};
+    static const uint16_t H[5] = {RAW(83, 255, 34), RAW(121, 255, 59), RAW(128, 255, 81), RAW(87, 255, 26), RAW(106, 255, 41)};
     const int flat = ui.page == PG_FX || ui.page == PG_EQ || ui.page == PG_GLO || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI;
     const int k = flat ? 3 : ui.page == PG_ENV || ui.page == PG_LFO ? ui.mod_to : ui.home == PG_PAD ? 1 : ui.home == PG_BASS ? 2 : ui.home == PG_DRUM ? 3 : ui.home == PG_LIVE ? 4 : 0;
-    INK = ICE; HI = H[k]; SOFT = RAW(112, 150, 206); LINE = RAW(14, 44, 100); TFAINT = RAW(58, 90, 146); DIM0 = RAW(8, 28, 68); DIM1 = RAW(3, 12, 34);
-    static const uint16_t S[9] = {RAW(2, 8, 28), RAW(4, 18, 60), RAW(4, 34, 108), RAW(0, 58, 164), RAW(0, 90, 216), RAW(20, 128, 255), RAW(82, 176, 255), RAW(160, 218, 255), RAW(238, 248, 255)};
+    INK = ICE; HI = H[k]; SOFT = RAW(124, 200, 89); LINE = RAW(21, 81, 15); TFAINT = RAW(65, 133, 47); DIM0 = RAW(11, 50, 9); DIM1 = RAW(4, 21, 3);
+    static const uint16_t S[9] = {RAW(3, 17, 2), RAW(7, 42, 6), RAW(15, 88, 10), RAW(29, 147, 15), RAW(51, 207, 21), RAW(86, 255, 34), RAW(133, 255, 71), RAW(181, 255, 128), RAW(222, 255, 190)};
     memcpy(SHD, S, sizeof SHD);
 }
 static int hands_moved(void)                 /* between two strips the keys are read again, so a note never waits for a whole picture; 1: this is another page now */

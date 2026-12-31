@@ -118,7 +118,7 @@ static void pt_press(int e)                  /* REC on PADS and BASS */
 {
     if (pt_rec == 2) pt_close((uint32_t)((song_now() + 0x80000000u) >> 32));
     else if (pt_rec) { pt_rec = 0; app_say("REC OFF", ""); }
-    else { pt_rec = 1; pr_e = (uint8_t)e; pr_ev = -1; app_say(e == E_PAD ? "PLAY A CHORD" : "PLAY A NOTE", ""); }
+    else { pt_rec = 1; pr_e = (uint8_t)e; pr_ev = -1; app_say(e == E_PAD ? "PLAY A SOUND" : "PLAY A NOTE", ""); }
 }
 static SMALL void pt_swap(int e)                   /* the take before; again: this one */
 {
@@ -136,7 +136,7 @@ static SMALL void pt_swap(int e)                   /* the take before; again: th
         w->line = l; w->fix = f; bs_seq = 1;
     }
     w->t = t; ptk_new = 1;
-    app_say(e == E_PAD ? "CHORDS BACK" : "LINE BACK", "");
+    app_say(e == E_PAD ? "ATMOSPHERE BACK" : "LINE BACK", "");
 }
 static void pt_clear(int e)
 {
@@ -271,7 +271,7 @@ static SMALL void pt_write(int e, int32_t key)     /* a chord or a note struck w
         if (!d) { v[i].len = 0; if (i < most) at = i; }
         else if (d < v[i].len) v[i].len = (uint8_t)d;    /* the one before ends here */
     }
-    if (at < 0) { app_say(e == E_PAD ? "32 CHORDS: FULL" : "40 NOTES: FULL", ""); pr_ev = -1; return; }
+    if (at < 0) { app_say(e == E_PAD ? "32 SOUNDS: FULL" : "40 NOTES: FULL", ""); pr_ev = -1; return; }
     v[at].at = (uint8_t)k; v[at].key = key; v[at].len = 1;
     if (lg) v[at].len = (uint8_t)pt_next(t, at);
     pr_ev = (int16_t)at; pr_at = near; pr_we = (uint8_t)e; pr_t = t;
@@ -355,7 +355,7 @@ static SMALL void pad_keys(uint32_t keys, uint32_t down)
         if (down >> BK[j] & 1u) {
             scene[0].ltype = COL[j];
             if (pad_free) { pad_free = 0; }
-            app_say("CHORDS:", COLN[j]);
+            app_say("COLOUR:", COLN[j]);
             if (st.audition >= 0 && (st.audition >> 8 & 31) != CH_FREE) pad_play((st.audition & (255 | CH_SHARP | CH_FLAT)) | (int32_t)COL[j] << 8);      /* the one that sounds, too */
         }
     if (down >> BK[8] & 1u) pad_mode_turn();
@@ -401,7 +401,7 @@ static SMALL void bass_keys(uint32_t keys, uint32_t down)      /* the white keys
     if (down >> BK[8] & 1u) {
         const uint32_t l = bass_pend[0] % NBASSX;
         if (l < NBASSL) app_say("ONLY IN MY LINES", "");
-        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS THE PADS", ""); }
+        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS GRAIN", ""); }
     }
     if (down >> BK[9] & 1u) { ui.hold ^= 1u; if (!ui.hold && !no) bs_hand = BU_NONE; app_say(ui.hold ? "HOLD ON" : "HOLD OFF", ""); }
     if (down >> BK[10] & 1u) pt_clear(E_BASS);

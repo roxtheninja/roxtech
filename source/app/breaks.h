@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXDRUM: the break, played by hand. The white keys are its sixteen slices (held, they loop), the black ones what is done to it while
+/* ROXTECH: the loop, played by hand. The white keys are its sixteen slices (held, they loop), the black ones what is done to it while
  * they are down; REC writes both, a sixteenth at a time, and the break goes on under it. The way of playing is CHOPPAH's
  * (Laurens Profittlich, github.com/profikid/fm1-break-choppah); the code is ours. */
 enum { KP_R8, KP_R16, KP_R32, KP_REV, KP_GLITCH, KP_HALF, KP_TAPE, KP_GATE, KP_RND, KP_DUB, NKP };

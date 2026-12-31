@@ -1,0 +1,17 @@
+{
+  "displayname": "ROXTECH",
+  "author": "roxtheninja",
+  "what": "A live groovebox for dark techno: industrial loops, a granular engine that makes atmospheres out of sequences of random sounds, bass and two hard drum kits, with build-ups, sixteen effects, four versions of each sequence and twelve dark songs to start from. Made from ROXDRUM, a modified MemCard by alb-bis.",
+  "kinds": [
+    "groove",
+    "drums"
+  ],
+  "devices": [
+    "m-vave-fm-1"
+  ],
+  "sounds": "licensed: all made for it with Plaits (MIT), Bigorna and X0X (GPL-3.0); listed in the CREDITS file of the samples folder",
+  "image": "docs/roxtech-screen.png",
+  "color": "#39FF14",
+  "play": "https://roxtheninja.github.io/roxtech/emu/",
+  "cheat": "https://roxtheninja.github.io/roxtech/ROXTECH-manual.pdf"
+}

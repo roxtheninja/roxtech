@@ -8,7 +8,7 @@ enum { T_BREAK, T_PAD, T_BASS, T_SHOT, T_DRUM, NT };   /* SHOT: the black keys' 
 enum { FX_CHORUS, FX_FLANGER, FX_PHASER, FX_DRIVE, FX_CRUSH, FX_REVERB, FX_DELAY, FX_LOWPASS, FX_HIPASS,
        FX_GATE8, FX_GATE16, FX_PUMP, FX_TREMOLO, FX_AUTOPAN, FX_VIBRATO, FX_WAH, FX_SWEEP, FX_FREEZE, FX_CYMBAL,
        FX_RADIO, FX_ROLL8, FX_ROLL16, FX_REVERSE, FX_TAPESTOP, FX_GATE3, FX_MUTE, NFX };
-/* ROXDRUM: sixteen of them, one per white key; the others keep their number (old saves) and none of their code */
+/* ROXTECH: sixteen of them, one per white key; the others keep their number (old saves) and none of their code */
 #define NFK 16
 static const uint8_t FXK[NFK] = {FX_LOWPASS, FX_HIPASS, FX_SWEEP, FX_PHASER, FX_DRIVE, FX_CRUSH, FX_REVERB, FX_DELAY,
                                  FX_GATE8, FX_GATE16, FX_PUMP, FX_FREEZE, FX_ROLL8, FX_ROLL16, FX_REVERSE, FX_TAPESTOP};

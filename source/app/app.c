@@ -701,7 +701,7 @@ static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
 static const char *const EN[NENG] = {"LOOPS", "GRAIN", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
-    {"SLICE", "LENGTH", "REVERSE", "ROLL"}, {"CHORD", "LENGTH", "TYPE", "#/b"}, {"NOTE", "LENGTH", "ACC/SLIDE", "OCTAVE"}, {"ACCENT", "", "", "ROLL"}};
+    {"SLICE", "LENGTH", "REVERSE", "ROLL"}, {"DEGREE", "LENGTH", "COLOUR", "#/b"}, {"NOTE", "LENGTH", "ACC/SLIDE", "OCTAVE"}, {"ACCENT", "", "", "ROLL"}};
 
 /* the bass line in hand as notes, a factory one too */
 static void bass_notes(ptk_t *u)
@@ -986,7 +986,7 @@ static SMALL void seq_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t
     }
     if (d1) len_turn(e, d1);
     if (d2 && e == E_BREAK) snap_turn(d2);
-    else if (d2 && e == E_PAD) { VS(e).rate = (uint8_t)clamp((int32_t)VS(e).rate + (d2 > 0 ? 1 : -1), 0, 3); app_say("CHORDS GO", QTN[VS(e).rate]); }
+    else if (d2 && e == E_PAD) { VS(e).rate = (uint8_t)clamp((int32_t)VS(e).rate + (d2 > 0 ? 1 : -1), 0, 3); app_say("SOUNDS GO", QTN[VS(e).rate]); }
     else if (d2 && e == E_BASS) bass_grid(d2);
     else if (d2) { VS(e).rate = (uint8_t)clamp((int32_t)VS(e).rate + (d2 > 0 ? 1 : -1), 0, 5); app_say("STEP", RN[VS(e).rate]); }
     if (d3) {
@@ -1166,7 +1166,7 @@ static SMALL void input_run(void)
         menu_open(MN_SOUND, bs_snd);
     } else if (da && eng == E_PAD && sel) {                 /* SEL + ALGORITHM: the grid what is played goes to */
         VS(V_PAD).rate = (uint8_t)clamp((int32_t)VS(V_PAD).rate + (da > 0 ? 1 : -1), 0, 3);
-        app_say("CHORDS GO", QTN[VS(V_PAD).rate]);
+        app_say("SOUNDS GO", QTN[VS(V_PAD).rate]);
     } else if (da && eng == E_PAD) {
         const int32_t t = (scene[0].ltype + NCHTYPES + (da > 0 ? 1 : -1)) % NCHTYPES;
         scene[0].ltype = (uint8_t)t;
@@ -1196,7 +1196,7 @@ static SMALL void input_run(void)
     } else if (oct) {
         st.oct = (int8_t)clamp(st.oct + oct, -1, 1);
         cur_chord = -1;                                  /* what is sounding moves too */
-        app_say("PAD OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
+        app_say("GRAIN OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
     }
     if (down & 1u << B_REC) {                /* REC: the loop on / off. SEL + REC: on an engine its steps go, elsewhere the loop's length, 2 / 4 / 8 / 16 bars */
         if (sel && (eng >= 0 || ui.page == PG_SEQ)) {

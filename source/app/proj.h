@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXDRUM: six projects. The first is where SAVE always wrote (the store); the others lie above the update's staging area, two copies
+/* ROXTECH: six projects. The first is where SAVE always wrote (the store); the others lie above the update's staging area, two copies
  * each: a save goes to the older one and its header is written last, so a cut leaves the one before. Nothing is written or
  * loaded while the song plays: it waits for STOP.
  *   SAVE, a tap: keeps the project in hand. SAVE held: white 1-6 opens one, black 1-6 keeps this one there. SEL + SAVE: a new one.

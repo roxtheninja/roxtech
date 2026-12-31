@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXDRUM: MIDI. The clock followed (USB, the TRS jack) or sent (USB), start and stop, and the notes' channels.
+/* ROXTECH: MIDI. The clock followed (USB, the TRS jack) or sent (USB), start and stop, and the notes' channels.
  * Following: a filter takes the jitter out of the ticks and gives the tempo; the song's place is never jumped, it is leaned (6 % at the
  * most) until it sits on the master's. The clock lost, the song goes on by itself at the last tempo. */
 enum { CK_FOLLOW, CK_SEND, CK_OFF };

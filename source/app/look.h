@@ -1,21 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXDRUM's drawing: flat panels, shades made of dots, solids with facets, shapes that move, stars; all of it blue on black. The sound comes first: a strip of
+/* ROXTECH's drawing: flat panels, shades made of dots, solids with facets, shapes that move, stars; all of it green on black. The sound comes first: a strip of
  * the screen is drawn only when something on it has changed. Each strip's picture runs twice: dry, where the calls only add up to a
  * number, and, if that number is another, for real. So a picture must not move anything of its own when dry. */
 #define RAW(r, g, b) ((uint16_t)((((uint32_t)(r) >> 3) << 11) | (((uint32_t)(g) >> 2) << 5) | ((uint32_t)(b) >> 3)))
 #undef RGB
 #define LUM_(r, g, b) (((r) * 77 + (g) * 150 + (b) * 29) >> 8)
-#define BLUE_(l) RAW((l) < 170 ? 0 : ((l) - 170) * 200 / 85, (l) < 150 ? (l) * 110 / 150 : 110 + ((l) - 150) * 120 / 105, (l) >= 150 ? 255 : (l) * 255 / 150)
-#define RGB(r, g, b) BLUE_(LUM_(r, g, b))        /* whatever colour is asked for becomes the blue as bright as it is */
-#define ICE RAW(224, 242, 255)
+#define TOXIC_(l) RAW((l) < 150 ? (l) * 60 / 150 : 60 + ((l) - 150) * 170 / 105, (l) >= 150 ? 255 : (l) * 255 / 150, (l) < 170 ? (l) * 16 / 170 : 16 + ((l) - 170) * 190 / 85)
+#define RGB(r, g, b) TOXIC_(LUM_(r, g, b))       /* whatever colour is asked for becomes the green as bright as it is */
+#define ICE RAW(215, 255, 178)
 #include "racefont.h"
 
-static uint16_t INK, SOFT, HI, LINE, TFAINT;     /* theme() sets them; HI is the page's own blue */
+static uint16_t INK, SOFT, HI, LINE, TFAINT;     /* theme() sets them; HI is the page's own green */
 static uint16_t DIM0, DIM1;                      /* a panel that is there but not lit */
-#define DEEP RAW(0, 18, 92)                      /* where a blue goes when it gets darker: not to black, that would make it green */
-#define NIGHT RAW(0, 6, 34)
-#define PAN0 RAW(10, 32, 74)
-#define PAN1 RAW(2, 9, 24)
+#define DEEP RAW(9, 71, 7)                      /* where a green goes when it gets darker: not to black */
+#define NIGHT RAW(2, 21, 2)
+#define PAN0 RAW(14, 56, 10)
+#define PAN1 RAW(3, 14, 2)
 
 static uint8_t dry;
 static uint32_t sg;
@@ -123,7 +123,7 @@ static void star(int32_t x, int32_t y, uint16_t c, uint32_t t)      /* a small s
 }
 static uint16_t heat(uint32_t t)             /* 0..32: cold and deep, then electric, then ice: a value's colour says how much */
 {
-    static const uint16_t H[5] = {RAW(38, 60, 176), RAW(0, 104, 255), RAW(36, 160, 255), RAW(130, 214, 255), RAW(236, 248, 255)};
+    static const uint16_t H[5] = {RAW(52, 163, 36), RAW(69, 255, 26), RAW(106, 255, 43), RAW(166, 255, 105), RAW(221, 255, 188)};
     if (t >= 32u) return H[4];
     return mixc(H[t >> 3], H[(t >> 3) + 1u], (t & 7u) * 4u);
 }
@@ -148,7 +148,7 @@ static void topo(int32_t o, uint32_t seed)   /* the lines of a map, dotted, far 
         for (int32_t x = l & 1; x < 240; x += 3) {
             const float a = (float)x * 0.0036f;
             const int32_t y = o + 8 + l * 27 + (int32_t)(15.0f * fm_sin_turns(FRAC(a + p)) + 8.0f * fm_sin_turns(FRAC(a * 2.7f + p * 2.0f)));
-            if ((uint32_t)y < cv_h) cv_pset(x, y, l % 3 ? RAW(4, 22, 58) : RAW(8, 38, 92));
+            if ((uint32_t)y < cv_h) cv_pset(x, y, l % 3 ? RAW(7, 41, 6) : RAW(15, 72, 11));
         }
     }
 }
@@ -278,15 +278,14 @@ static int32_t big_w(const char *s, int xs) { int32_t w = 0; for (; *s; s++) w +
 /* ---- the strips ---- */
 static uint32_t lk_sig[4], lk_at[4];
 static uint8_t lk_mode, lk_slow;             /* the screen in three strips or in two; the sound has little time to spare */
-static void look_begin(uint32_t h, uint32_t top)      /* the ground: black, a breath of blue towards the foot of the screen */
+static void look_begin(uint32_t h, uint32_t top)      /* the ground: black, a breath of green towards the foot of the screen */
 {
     lcd_sync();
     cv_w = 240; cv_h = h; cv_oy = cv_y0 = 0; cv_y1 = (int32_t)h;
     uint16_t *p = cv_px;
     for (uint32_t y = 0; y < h; y++) {
-        const uint32_t s = y + top, v = s > 96u ? (s - 96u) : 0u, d = y & 1u ? 24u : 8u;      /* 0..143 -> the blue 0..3, green 0..2 */
-        const uint32_t b = (v * 96u / 143u + d) >> 5, g = (v * 64u / 143u + d) >> 5;
-        const uint16_t c = swap16(g << 5 | b);
+        const uint32_t s = y + top, v = s > 96u ? (s - 96u) : 0u, d = y & 1u ? 24u : 8u;      /* 0..143 -> the green 0..6 (of 63) */
+        const uint16_t c = swap16(((v * 192u / 143u + d) >> 5) << 5);
         for (uint32_t i = 0; i < 240u; i += 8u, p += 8) p[0] = p[1] = p[2] = p[3] = p[4] = p[5] = p[6] = p[7] = c;
     }
 }

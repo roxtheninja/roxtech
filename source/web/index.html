@@ -2,13 +2,13 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MemCard: your breaks</title>
+<title>ROXTECH: your loops</title>
 <style>
-body { font: 16px system-ui, sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em; background: #15102b; color: #e8e4fa }
+body { font: 16px system-ui, sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em; background: #020a02; color: #d9ffc9 }
 label, button, select, input { font: inherit } p { line-height: 1.5 } button { padding: .4em 1em }
-#status { color: #ffaa78; min-height: 3em }
+#status { color: #53ff22; min-height: 3em }
 </style>
-<h1>Your breaks on MemCard</h1>
+<h1>Your loops on ROXTECH</h1>
 <p>Connect the FM-1 with a USB cable, stop playback and use Chrome or Edge. Only load sounds you have the right to use.</p>
 <p><label>Loop (WAV, MP3…) <input type="file" id="file" accept="audio/*"></label></p>
 <p><label>Slot <select id="slot"><option>1<option>2<option>3<option>4<option>5<option>6</select></label></p>
@@ -25,8 +25,8 @@ const say = (t) => { $("status").textContent = t; };
 async function device() {
   if (!navigator.requestMIDIAccess) throw new Error("this browser has no Web MIDI: use Chrome or Edge");
   const access = await navigator.requestMIDIAccess({ sysex: true });
-  const found = (await findCompanions(access)).find((f) => f.hello.name === "MEMCARD");
-  if (!found) throw new Error("no FM-1 with MemCard found");
+  const found = (await findCompanions(access)).find((f) => f.hello.name === "ROXTECH");
+  if (!found) throw new Error("no FM-1 with ROXTECH found");
   return new Companion(found.input, found.output);
 }
 
@@ -56,7 +56,7 @@ $("send").onclick = () => run(async (open) => {
   if (x.length > MAX) throw new Error(`the loop lasts ${(x.length / RATE).toFixed(1)} s, the maximum is ${(MAX / RATE).toFixed(1)} s`);
   const data = encodeMcb(x), n = $("slot").value, fm1 = await open();
   await fm1.write(await index(fm1, n), data, (a, b) => say(`Loading… ${Math.round(100 * a / b)}%`));
-  say(`Done: USER ${n}. On the FM-1 pick its scene with PRESETS.`);
+  say(`Done: USER ${n}. On the FM-1 it is on the LOOPS page: PRESETS, after PLUTONIUM.`);
 });
 
 $("clear").onclick = () => run(async (open) => {

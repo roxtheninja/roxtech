@@ -3,4 +3,4 @@ import { compose } from "./parts/parts.js";
 import * as midi from "./parts/midi.js";
 import * as port from "./parts/port.js";
 const own = {};
-export const { attach, message } = compose({ midi, port }, own, { id: "roxdrum", name: "ROXDRUM", backupExt: "bak" });
+export const { attach, message } = compose({ midi, port }, own, { id: "roxtech", name: "ROXTECH", backupExt: "bak" });

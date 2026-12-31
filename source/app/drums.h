@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The drums (ROXDRUM's): eight tracks, each of one kit or the other, on a step sequencer of two bars. Runs at 22050 Hz.
+/* The drums (ROXDRUM's, with kits of their own): eight tracks, each of one kit or the other, on a step sequencer of two bars. Runs at 22050 Hz.
  * The kick and the tom are synthesised (a sine that falls), driven; the snare, clap, hats, percussion
  * and cymbals are short ADPCM recordings (samples/drums), so a voice costs little and always the same. */
 
@@ -30,12 +30,12 @@ static const char *const DRPAT[NDPAT][NDR] = {
     {   "X...X...X...X.x.X...X...X...X.xx", "............x..x", "....X.......X...", "xxxxxxxxxxxxxxxx", "..X...X...X...X.",
         "...x..x....x..x.", "x..x..x...x..x..", "x...x...x...x..."},                                                          /* 3 HARD */
     {   "X...x...X...x...", "", "....x..........x............x...", "..x...x...x...xx", "", ".......x......x.", "...x..x....x....", ""},  /* 4 DUB */
-    {   "X.X.......XX....X.X.......X.....", "....X..x.x..X..x....X..x.x....X.", "", "x.x.x.x.x.x.x.x.", "......x.......x.", "", "", "X..............."},   /* 5 JUNGLE */
+    {   "X.....X...X.....X.....X.X....X..", "....X.......X...", "............X...", "x.x.xxx.x.x.x.xx", "......x.......x.", "", "...x......x.....", "X..............."},   /* 5 BROKEN */
     {   "X.........X.....X..x......X.....", "....X.......X...", "", "x.xxx.x.x.xxx.x.", "......x.........", "", ".......x........", ""},              /* 6 TWO-STEP */
     {   "X..x..X...X..x..X..x..X.....x.x.", "....X.......X...", "............x...", "xxxxxxxxxxxxxxxx", "..............x.", "", "x.x..x.x..x.x...", ""}, /* 7 ELECTRO */
     {   "X.........x.....X...............", "........X.......", "", "..x...x...x...x.", "", "..............x...............x.", ".....x..........", "x..............."},  /* 8 HALF */
 };
-static const char *const DPN[NDPAT] = {"1 MAIN", "2 DRIVE", "3 PEAK", "4 BREAK", "5 JUNGLE", "6 2-STEP", "7 ELECTRO", "8 HALF"};
+static const char *const DPN[NDPAT] = {"1 MAIN", "2 DRIVE", "3 PEAK", "4 BREAK", "5 BROKEN", "6 2-STEP", "7 ELECTRO", "8 HALF"};
 
 static int dr_roll(const dtrk_t *t, int k) { return (int)((t->r0 >> k & 1u) | (t->r1 >> k & 1u) << 1); }
 static void dr_roll_set(dtrk_t *t, int k, int r)
