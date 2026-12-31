@@ -20,7 +20,8 @@ Everything is in [`source/`](source): the firmware in `source/app`, the sounds i
 
 ## Versions
 
-- **1.5.0**: `source/`, and [Roxtech 1.5.0](Roxtech%201.5.0): effects and EQ on the layers; SYNTH and BASS clean by nature, with a DIRT knob
+- **1.5.1**: `source/`, and [Roxtech 1.5.1](Roxtech%201.5.1): an identity of its own, for The Firmware Hub; it plays and sounds as 1.5.0
+- **1.5.0**: [Roxtech 1.5.0](Roxtech%201.5.0): effects and EQ on the layers; SYNTH and BASS clean by nature, with a DIRT knob
 - **1.4.0**: [Roxtech 1.4.0](Roxtech%201.4.0): each of the four layers with its own page, knobs and mute
 - **1.3.0**: [Roxtech 1.3.0](Roxtech%201.3.0): the laboratory. New screens, new lettering and a new manual; the sound is 1.2.0's
 - **1.2.0**: [Roxtech 1.2.0](Roxtech%201.2.0): a new bass, LAYERS, and a mix with room for them

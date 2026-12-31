@@ -1,6 +1,6 @@
 # ROXTECH: build settings (base/tools/build.py app)
 name = "ROXTECH"
-id_prefix = "FM-1_86"
+id_prefix = "FM-1_235"
 usb_manufacturer = "ROXTECH"
 usb_product = "ROXTECH FM-1"
 o2 = []
