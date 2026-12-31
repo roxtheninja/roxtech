@@ -14,7 +14,7 @@ static struct {
 } lk;
 #include "scenes.h"
 
-static const char *const EN4[4] = {"LOOPS", "GRAIN", "BASS", "DRUMS"};
+static const char *const EN4[4] = {"LOOPS", "SYNTH", "BASS", "DRUMS"};
 static float ease(float a, float b, float k) { return a + (b - a) * (k > 1.0f ? 1.0f : k); }
 static uint32_t beat_glow(void) { return st.playing ? 32u - ((uint32_t)song >> 27 & 31u) / 2u - (uint32_t)((uint32_t)(song >> 32) & 3u) * 4u : 0u; }      /* 32 on the beat, less until the next */
 
@@ -149,7 +149,7 @@ static void draw_loopbar(void)               /* under the header: the bar going 
 static SMALL void draw_header(int32_t o)
 {
     (void)o;
-    static const char *const HOMES[5] = {"LIVE", "DRUMS", "LOOPS", "GRAIN", "BASS"};
+    static const char *const HOMES[5] = {"LIVE", "DRUMS", "LOOPS", "SYNTH", "BASS"};
     char head[24] = "", count[8] = "REC  4", v[8];
     const char *nm = "";                     /* what is on: the pattern, the break, the pad, the line */
     int wait = 0;
@@ -286,7 +286,7 @@ static SMALL void draw_eng(int32_t o)
     (void)nm; (void)wait;
     ps_text(8, 3, &FONT_S, "STEPS", INK);
     if (e == E_BREAK) cat(t, btk.only ? "SLICES ONLY" : "LOOP + SLICES");
-    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS GRAIN"); }
+    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS SYNTH"); }
     ps_text(56, 4, &FONT_XS, t, HI);
     t[0] = (char)('A' + ver_next[e]); t[1] = 0; cat(t, e != E_BREAK && !bs_seq ? " OFF  " : "  ");
     cat(t, "BAR "); num(v, dru.bar + 1); cat(t, v); cat(t, "  LEN "); num(v, n); cat(t, v);
@@ -809,7 +809,7 @@ static SMALL void draw_foot(int32_t o)
         hint(6, 16, ui.page == PG_LFO ? "SEL: ENV KNOBS    KEYS: PLAY IT" : "SEL: LFO KNOBS    KEYS: PLAY IT");
     }
     if (IS_HOME(ui.page))                    /* where HOME goes */
-        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: GRAIN" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
+        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: SYNTH" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
     const int drm = ui.page == PG_DRUM, all = drm && sel, figure = ui.page != PG_SEQ && ui.page != PG_MIDI && !(e == E_BREAK && br_key >= 0);
     const char *KN[4];
     int32_t v[4];
@@ -859,7 +859,7 @@ static SMALL void draw_foot(int32_t o)
 static SMALL void draw_menu(void)
 {
     if (!mn.kind || plat_ms() >= mn.until) { if (!dry) mn.kind = MN_NONE; return; }
-    static const char *const TITLE[10] = {"", "GRAIN", "LOOPS", "COLOUR", "MODE", "BASS LINE", "FILL", "DRUMS", "BASS SOUND", "SCALE"};
+    static const char *const TITLE[10] = {"", "SYNTH", "LOOPS", "COLOUR", "MODE", "BASS LINE", "FILL", "DRUMS", "BASS SOUND", "SCALE"};
     static const char *const BY[10] = {"", "PRESETS", "PRESETS", "ALGO", "K3", "PRESETS", "SELECT", "PRESETS", "ALGO", "PRESETS"};
     uint8_t list[NPRE];
     int n = 0, at = 0;
@@ -891,7 +891,7 @@ static SMALL void draw_menu(void)
 /* ---- the pages that take the whole screen, in two halves: o is 0, or -120 for the lower one ---- */
 static SMALL void draw_mix(int32_t o)              /* five channels and the whole, each with its meter */
 {
-    static const char *const N[6] = {"LOOPS", "GRAIN", "BASS", "DRUMS", "SAMPL", "MAIN"}, *const K[6] = {"K1", "K2", "K3", "K4", "S+K1", "S+K2"};
+    static const char *const N[6] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL", "MAIN"}, *const K[6] = {"K1", "K2", "K3", "K4", "S+K1", "S+K2"};
     const uint8_t v[6] = {st.brk_vol, st.pad_vol, bass_vol, dr_vol, shot_vol, main_vol};
     char t[8];
     (void)title(o + 5, "MIXER");
@@ -926,7 +926,7 @@ static SMALL void draw_mix(int32_t o)              /* five channels and the whol
 }
 static void draw_eq(int32_t o)               /* the curve the four knobs make; ALL shows the break's */
 {
-    static const char *const TO[NT + 1] = {"LOOPS", "GRAIN", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
+    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
     const int c = ui.eq_to < NT ? ui.eq_to : 0;
     const int32_t v[4] = {eq_v[c][0], eq_v[c][1], eq_v[c][2], st.djf[c]};
     tabs(TO, NT + 1, ui.eq_to, o);
@@ -975,8 +975,8 @@ static SMALL void fx_sign(int k, int32_t x, int32_t y, uint16_t c)      /* what 
 }
 static void draw_fx(int32_t o)               /* the sixteen effects, each with its sign and a lamp a track; over them, the tracks of the one in hand; under them, the knobs */
 {
-    static const char *const TO[NT + 1] = {"LOOPS", "GRAIN", "BASS", "SAMPLES", "DRUMS", "ALL TRACKS"};
-    static const char *const RT[NT] = {"LOOPS", "GRAIN", "BASS", "DRUMS", "SAMPL"};
+    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPLES", "DRUMS", "ALL TRACKS"};
+    static const char *const RT[NT] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL"};
     static const char *const NAME[NFK] = {"LOWPASS", "HIPASS", "SWEEP", "PHASER", "DRIVE", "CRUSH", "REVERB", "DELAY",
                                           "GATE 8", "GATE 16", "PUMP", "FREEZE", "ROLL 8", "ROLL 16", "REVERSE", "TAPE"};
     static const char *const AM[NAM] = {"CHORUS", "REVERB", "DELAY", "DRIVE"}, *const CH[NAM] = {"FILTER", "LEVEL", "LOW", "HIGH"};
@@ -1008,29 +1008,29 @@ static void draw_fx(int32_t o)               /* the sixteen effects, each with i
     for (int i = 0; i < NAM; i++) { const int32_t v = two ? cv[i] : fx_am[c][i]; dial_col(i, o + 205, two ? CH[i] : AM[i], v * 10, v, two && i != 1, SOFT); }
     sweep(o);
 }
-static SMALL void pads_say(char *t)          /* why the grains are silent, or how many there are and how loud: the first thing to ask when somebody does not hear them */
+static SMALL void pads_say(char *t)          /* why the synth is silent, or how many there are and how loud: the first thing to ask when somebody does not hear them */
 {
     char v[12];
     int n = 0;
-    n = nact;
+    n = nact + ac.on;
     t[0] = 0;
     if (lv_mute >> LM_PAD & 1u) { cat(t, "MUTED ON LIVE"); return; }
     if (st.pad_vol < 5) { cat(t, "LEVEL AT 0"); return; }
     if (!n && !st.seq_on) { cat(t, "SEQUENCE OFF"); return; }
     if (!n && !pt_count(E_PAD)) { cat(t, "EMPTY LOOP"); return; }
-    if (n || st.playing) { num(v, n); cat(t, v); cat(t, " GRAINS  "); num(v, (int32_t)(pad_lvl * 1000.0f)); cat(t, v); } else cat(t, "READY");
+    if (n || st.playing) { num(v, n); cat(t, v); cat(t, " HITS  "); num(v, (int32_t)(pad_lvl * 1000.0f)); cat(t, v); } else cat(t, "READY");
     if (pad_heal) { cat(t, "  E"); num(v, (int32_t)(pad_heal > 999u ? 999u : pad_heal)); cat(t, v); }
 }
 static SMALL void draw_glo(int32_t o)              /* GLO: the legend of the control last touched, and then the figures of the machine */
 {
-    const char *const at = ui.home == PG_LIVE ? "LIVE" : ui.home == PG_DRUM ? "DRUMS" : ui.home == PG_BREAK ? "LOOPS" : ui.home == PG_PAD ? "GRAIN" : "BASS";
+    const char *const at = ui.home == PG_LIVE ? "LIVE" : ui.home == PG_DRUM ? "DRUMS" : ui.home == PG_BREAK ? "LOOPS" : ui.home == PG_PAD ? "SYNTH" : "BASS";
     char v[12];
     topo(o, ui.help ? 9u : 2u + (uint32_t)ui.leg);
     (void)title(o + 8, ui.help ? "SYSTEM" : LEG[ui.leg].name);
     ps_right(234, o + 10, &FONT_XS, ui.help ? "" : "LEGEND", TFAINT);
     box(0, o + 27, 240, 1, HI);
     if (ui.help) {
-        static const char *const L[2] = {"CPU NOW", "CPU PEAK"}, *const M[4] = {"DROPOUTS", "GUARD NOW/MAX", "GRAINS", "VERSION"};
+        static const char *const L[2] = {"CPU NOW", "CPU PEAK"}, *const M[4] = {"DROPOUTS", "GUARD NOW/MAX", "SYNTH", "VERSION"};
         const int32_t q[2] = {(int32_t)plat_cpu_pct(), (int32_t)ui.cpu_peak};
         for (int i = 0; i < 2; i++) {
             const int32_t x = 18 + i * 110, p = q[i] > 100 ? 100 : q[i];

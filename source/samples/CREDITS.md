@@ -4,7 +4,6 @@ Every sound here was made for ROXTECH with `sketch/gen_sounds.py`, from three op
 
 | Files | Made from | Licence |
 | --- | --- | --- |
-| `textures/` (hum, iron, choir, glass, growl, static, machine, geiger) | [Plaits](https://github.com/pichenettes/eurorack), rendered offline with `sketch/plr.cc`, and the industrial recipes of [Bigorna](https://github.com/nzimas/bigorna), layered and processed | MIT; GPL-3.0-only |
 | `loops/` (cobalt, cesium, radon, thorium, polonium, plutonium) | patterns written for ROXTECH, played with Plaits, Bigorna and X0X sounds | MIT; GPL-3.0-only |
 | `fx/` (the eleven effects and the crash) | Plaits, Bigorna and noise from the script itself | MIT; GPL-3.0-only |
 | `drums/` (RUST and IRON) | X0X's 909 and 808, and Bigorna's metal, driven and cut | GPL-3.0-only |

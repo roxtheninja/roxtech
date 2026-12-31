@@ -37,7 +37,7 @@ page("What it is", "A machine for dark techno", f"""
 <p class="lead">ROXTECH turns the M-VAVE FM-1 into a groovebox for dark techno that you play live.</p>
 <p>Four engines play together, each with its own page, its own sequence and four versions of it. One page, LIVE, is only for performing.</p>
 {rows(("LOOPS", "Six industrial loops, sliced on the keys, with rolls, reverse and glitch under the fingers. Six slots for your own."),
-("GRAIN", "A granular engine with 20 sounds. It makes atmospheres out of sequences of random sounds, and you decide how random they are."),
+("SYNTH", "Struck metal and acid lines, 25 sounds. Its sequences are made of random hits, and you decide how random they are."),
 ("BASS", "Four synthesised sounds, 8 ready lines and 4 of yours. Play a line and it loops."),
 ("DRUMS", "8 tracks of two industrial kits, RUST and IRON, 8 patterns, accents and rolls."),
 ("SAMPLES", "11 effects, from a Geiger counter to a meltdown, tuned to the scale."), cls="big")}
@@ -50,7 +50,7 @@ PANEL = f'''<div class="pan"><div class="pl">{KN("MASTER")}{KN("SELECT")}{KN("PR
 page("The panel", "Everything you can touch", f"""{PANEL}
 {keys([""] * 16, [""] * 11)}
 <p class="small">White keys are numbered 1–16 and black keys 1–11, from the left.</p>
-{two(rows((B("HOME"), "Next page: LIVE, DRUMS, LOOPS, GRAIN, BASS"), (B("SEL"), "The second set of knobs, and the second job of other buttons"), (B("PLAY") + " " + B("REC"), "Start and stop. Record"), (B("SEQ"), "Versions, scale and key"), (B("FX") + " " + B("EDIT"), "Effects. Mixer and equalizer"), (B("ENV") + " " + B("LFO"), "Shape and movement of an engine")),
+{two(rows((B("HOME"), "Next page: LIVE, DRUMS, LOOPS, SYNTH, BASS"), (B("SEL"), "The second set of knobs, and the second job of other buttons"), (B("PLAY") + " " + B("REC"), "Start and stop. Record"), (B("SEQ"), "Versions, scale and key"), (B("FX") + " " + B("EDIT"), "Effects. Mixer and equalizer"), (B("ENV") + " " + B("LFO"), "Shape and movement of an engine")),
 rows((B("ARP"), "The samples"), (B("SAVE"), "Projects"), (B("GLO"), "The legend: what each control does"), ("SELECT", "Length, or which engine"), ("PRESETS", "Pattern, loop, sound or line"), ("ALGORITHM", "Swing, snap, colour or bass sound"), ("KNOBS 1–4", "The four figures at the bottom")))}
 <h3>Three habits worth having</h3>
 {rows((B("GLO"), "Lost? Touch any control and the screen explains it, without changing the sound. GLO twice leaves"), (B("SEL"), "Tap it alone and the second set of knobs stays on until you tap it again"), (B("SEL", "HOME"), "Straight back to LIVE, from anywhere"))}
@@ -60,19 +60,19 @@ page("Your first loop", "Five minutes, seven steps", f"""
 <ol><li><b>Start.</b> Switch on. You are on LIVE. Press {B("PLAY")}: a dark song is ready, Reactor 4. For another, stop and press {B("SEL", "SAVE")}.</li>
 <li><b>Drums.</b> Press {B("HOME")}. Turn PRESETS to choose a pattern, or change this one: black key 1 is the kick, and the white keys are its 16 steps.</li>
 <li><b>Loops.</b> {B("HOME")} again. PRESETS changes the loop. Tap the white keys to play its slices; hold one and it repeats. Hold the black keys for rolls and effects.</li>
-<li><b>Grain.</b> {B("HOME")}. PRESETS changes the sound. {B("SEL", "PLAY")} makes up an atmosphere of random sounds: press it until you like one. Then turn knob 3, MUTATE, and it never stops changing.</li>
+<li><b>Synth.</b> {B("HOME")}. PRESETS changes the sound. {B("SEL", "PLAY")} makes up a sequence of random hits: press it until you like one. Then turn knob 3, MUTATE, and it never stops changing.</li>
 <li><b>Bass.</b> {B("HOME")}. A note a key. {B("REC")}, play a line, {B("REC")} again: it loops. PRESETS walks the ready ones.</li>
 <li><b>Play it.</b> {B("SEL", "HOME")} goes back to LIVE. White keys 1–4 mute the engines; white key 15 starts a full build-up.</li>
 <li><b>Keep it.</b> Stop, then tap {B("SAVE")}.</li></ol>
-<div class="four">{img("drums")}{img("loops")}{img("grain")}{img("bass")}</div>
-{two(box("Out of ideas?", f"{B('SEL', 'PLAY')} on DRUMS, GRAIN or BASS makes up something new. {B('SEL', 'ARP')} brings back what you had."), box("Make it move", "Build-ups are on LIVE, the sixteen effects on FX, and the four versions of each sequence on SEQ."))}""")
+<div class="four">{img("drums")}{img("loops")}{img("synth")}{img("bass")}</div>
+{two(box("Out of ideas?", f"{B('SEL', 'PLAY')} on DRUMS, SYNTH or BASS makes up something new. {B('SEL', 'ARP')} brings back what you had."), box("Make it move", "Build-ups are on LIVE, the sixteen effects on FX, and the four versions of each sequence on SEQ."))}""")
 
 page("LIVE", "The page for performing", f"""
 {two(img("live"), rows(("White 1–4", "Mute an engine"), ("White 5–12", "Mute a drum"), (B("SEL") + " + mute", "It waits for the next bar"), ("White 13–15", "Build-ups. Again: called off"), ("White 16", "Held, it cuts the mix. Let go: it drops"), ("Black 1–11", "The samples")), "scr2")}
-{keys(["LOOPS", "GRAIN", "BASS", "DRUMS", "KICK", "SNARE", "CLAP", "CL HAT", "OP HAT", "TOM", "PERC", "CYMB", "*ROLL", "*SWEEP", "*FULL", "*CUT"], ["SAMPLE"] * 11)}
+{keys(["LOOPS", "SYNTH", "BASS", "DRUMS", "KICK", "SNARE", "CLAP", "CL HAT", "OP HAT", "TOM", "PERC", "CYMB", "*ROLL", "*SWEEP", "*FULL", "*CUT"], ["SAMPLE"] * 11)}
 <p>The chimneys are the levels of the engines, and the kick heats the trefoil.</p>
 <h3>Build-ups</h3><p>SELECT sets how long: 1, 2, 4 or 8 bars. They start on the next bar and end with a crash, everything back in.</p>
-<h3>Knobs</h3>{knobs(("KNOBS", ["Filter", "Space", "Echo", "BPM"]), ("WITH SEL", ["Loops level", "Grain level", "Bass level", "Drums level"]))}
+<h3>Knobs</h3>{knobs(("KNOBS", ["Filter", "Space", "Echo", "BPM"]), ("WITH SEL", ["Loops level", "Synth level", "Bass level", "Drums level"]))}
 <p class="small">The filter is off in the middle: left takes the highs away, right the lows.</p>""")
 
 page("DRUMS", "Two industrial kits, sound by sound", f"""
@@ -90,54 +90,54 @@ page("LOOPS", "Slices under your fingers", f"""
 {rows(("COBALT 132", "Four on the floor, dry and tight"), ("CESIUM 134", "Broken kick, metal"), ("RADON 138", "Broken, with a deep hole in it"), ("THORIUM 145", "Two bars, restless"), ("POLONIUM 128", "Rolling, slow, heavy"), ("PLUTONIUM 145", "Two bars, half-time weight"), cls="tight col2")}
 <p class="small">Modes: loop, ping-pong, reverse, one shot. SEL with a key held puts it back as it was. Black 11, held, erases the take as it passes. Chaos rearranges the loop by itself; past the middle it adds rolls.</p>""")
 
-page("GRAIN", "Atmospheres out of random sounds", f"""
-{two(img("grain"), "<p>GRAIN cuts dark recordings into grains, tiny pieces, and makes a new sound with them. <b>Every sound of the sequence throws its own dice</b>: another place in the recording, another length, another octave, sometimes another recording. So one sequence is many sounds, not one sound at many notes.</p>", "scr2")}
+page("SYNTH", "Metal and acid, never the same twice", f"""
+{two(img("synth"), "<p>Two machines on one page. <b>METAL</b> is struck: hard, dissonant hits, like a pipe or a sheet of iron. <b>ACID</b> is a line: a saw through a filter that squeals. PRESETS goes through the 20 of metal, and then the 5 of acid.</p><p><b>Every hit of the sequence throws its own dice</b>: another metal, harder or softer, longer or shorter, another note of the scale. So one sequence is many sounds.</p>", "scr2")}
 <h3>Two knobs decide how random it is</h3>
-{rows(("Knob 2, SCATTER", "How different the sounds are from one another. 0: all of them are the sound in PRESETS. 100: anything can come"), ("Knob 3, MUTATE", "How often a sound throws its dice again as the loop comes round. 0: the loop repeats exactly. 25: something changes now and then. 100: it never repeats"))}
+{rows(("Knob 2, SCATTER", "How different the hits are from one another. 0: all of them are the sound in PRESETS. 100: anything can come"), ("Knob 3, MUTATE", "How often a hit throws its dice again as the loop comes round. 0: the loop repeats exactly. 25: something changes now and then. 100: it never repeats"))}
 <p>Hear something you like while it mutates? Turn MUTATE to 0 and the loop stays as it is now. Then {B("SAVE")} keeps it, dice and all.</p>
-<h3>Make an atmosphere</h3>
-<ol><li><b>Let it do it.</b> {B("SEL", "PLAY")} makes four bars up, in your scale: drones, signals, calls, a swarm, pulses or sirens. Again: another one. {B("SEL", "ARP")}: the one before.</li>
+<h3>Make a sequence</h3>
+<ol><li><b>Let it do it.</b> {B("SEL", "PLAY")} makes two bars up, in your scale: sparse, broken, rolling, threes, machine or alive. Again: another one. {B("SEL", "ARP")}: the one before.</li>
 <li><b>Or play it.</b> {B("REC")}, play some keys, {B("REC")}: it loops, in 1, 2, 4, 8 or 16 bars. The first key starts the loop, and the song if it is stopped. Up to 32 sounds.</li>
-<li><b>Then shape it.</b> PRESETS walks the 20 sounds over the same loop. {B("SEL")} + knob 1 makes the grains shorter or longer, {B("SEL")} + knob 2 thinner or denser.</li></ol>
-{knobs(("KNOBS", ["Level", "Scatter", "Mutate", "BPM"]), ("WITH SEL", ["Size", "Density", "Reverb", "Delay"]))}
+<li><b>Then shape it.</b> {B("SEL")} + knob 1, DECAY: dry or ringing. {B("SEL")} + knob 2, BITE: how hard the metal is, how much the acid squeals.</li></ol>
+{knobs(("KNOBS", ["Level", "Scatter", "Mutate", "BPM"]), ("WITH SEL", ["Decay", "Bite", "Reverb", "Delay"]))}
 <p class="small">On screen: the piano shows the notes that sound, the bar under it the loop, a block a sound.</p>""")
 
-page("GRAIN: the keys", "A note, or something thicker", f"""
-<p>Every white key is a degree of the scale, so nothing is out of key. The brightest are the root. The black keys 1–8 are the colour: what is built on that note. NOTE is alone and bare, CLUSTER is the ugly one.</p>
+page("SYNTH: the keys", "Tap for a hit, hold for a line", f"""
+<p>Every white key is a degree of the scale, so nothing is out of key. The brightest are the root. <b>Keep a key down and it goes on by itself</b>, a line made of its own dice. The black keys 1–8 are the colour: what is built on that note. NOTE is alone and bare, CLUSTER is the ugly one.</p>
 {keys(SC, ["NOTE", "OPEN", "CLUSTER", "TRIAD", "7TH", "9TH", "SUS2", "SUS4", "*NOTES", "*HOLD", "*CLEAR"])}
-{rows(("Black 9, NOTES", "Every finger is a note, up to five at once"), ("Black 10, HOLD", "The sound stays when you let go"), ("Black 11, CLEAR", "Empties the loop. Again: it comes back"), ("ALGORITHM", "More colours. With SEL: LONG, where each sound goes on until the next, or as you play them on 1/16, 1/8, 1/4"), ("SELECT", "Loop twice as long, or half. With SEL: key"), (B("SEL") + " + PRESETS", "Scale. Phrygian is the darkest place to start"))}
+{rows(("Black 9, NOTES", "Every finger is a note, up to five at once"), ("Black 10, HOLD", "The key stays down when you let go: a line without hands"), ("Black 11, CLEAR", "Empties the loop. Again: it comes back"), ("ALGORITHM", "More colours. With SEL: as you play them, on 1/16, 1/8, 1/4, or LONG, where each sound goes on until the next"), ("SELECT", "Loop twice as long, or half. With SEL: key"), (B("SEL") + " + PRESETS", "Scale. Phrygian is the darkest place to start"))}
 <h3>Four recipes</h3>
-{rows(("A bed under everything", "SARCOPHAGUS or BUNKER, one long key, SCATTER 20, MUTATE 10, much reverb (SEL + knob 3)"), ("Signals in the fog", "ISOTOPE, SEL + PLAY, SCATTER 70, MUTATE 30, delay (SEL + knob 4)"), ("The loop, ghosted", "DEBRIS or BLACK RAIN: they cut the loop that is playing, yours too. Mute LOOPS on LIVE and its ghost stays"), ("A break nobody can repeat", "Any sound, version D, MUTATE 100. Before the drop, back to 0"))}
-{box("Shape", f"{B('ENV')} has attack, release, tone and pump, which ducks the grains with the kick. {B('LFO')} has wobble, tremolo, rate and sweep, in time.")}""")
+{rows(("Metal that answers the kick", "ANVIL or SHRAPNEL, SEL + PLAY until it is BROKEN, SCATTER 60, delay (SEL + knob 4)"), ("Acid that will not sit still", "TOXIC, SEL + PLAY until it is ROLLING, MUTATE 30, then BITE slowly to the top"), ("A machine left running", "CHAIN or CENTRIFUGE, HOLD, one key, SCATTER 80"), ("A break nobody can repeat", "Any sound, version D, MUTATE 100. Before the drop, back to 0"))}
+{box("Shape", f"{B('ENV')} has attack, release, tone and pump, which ducks the synth with the kick. Attack to the right softens the blow of the metal. {B('LFO')} has wobble, tremolo, rate and sweep, in time.")}""")
 
-page("The 20 sounds", "In the order PRESETS goes through them", """
+page("The 25 sounds", "In the order PRESETS goes through them", """
 <p>Any loop can go through all of them: the notes stay, the material changes.</p>
-""" + two(rows(("REACTOR", "A low hum that breathes and growls"), ("FALLOUT", "Far voices, dust on them"), ("HALF-LIFE", "Struck iron, swaying"), ("CONTROL ROD", "Bowed glass, cold and high"), ("CORE", "A growl that turns on itself"), ("BUNKER", "Dark metal behind a wall"), ("SARCOPHAGUS", "A choir under concrete, very slow"), ("DECAY", "Glass falling to pieces"), ("VENT", "Air, steam, a breath"), ("TURBINE", "A machine that never stops")),
-rows(("GEIGER", "Clicks, in time, 1/32"), ("ISOTOPE", "Glass pings on the 1/16"), ("HOT CELL", "Small machinery, 1/32"), ("CENTRIFUGE", "A growl cut very fast, 1/64"), ("ALPHA", "A low stab"), ("GAMMA", "A metal stab, bright"), ("GHOST TOWN", "A short voice, gone"), ("DEBRIS", "The loop that is playing, in clouds"), ("SHRAPNEL", "The loop in splinters, in time"), ("BLACK RAIN", "The loop slowed into weather, with voices")), "names") + """
-<h3>Three families</h3>
-""" + rows(("The first ten", "Clouds. They swell and stay: long keys, long loops"), ("GEIGER to CENTRIFUGE", "Pulses. The grains fall in time with the song: hold a key and there is already a rhythm"), ("ALPHA to GHOST TOWN", "Stabs. Struck, and gone: many short sounds"), ("DEBRIS to BLACK RAIN", "Made of the loop on the LOOPS page, whichever it is")))
+""" + two(rows(("ANVIL", "Short, hard, dissonant: start here"), ("REBAR", "Brighter, it rings a little"), ("GIRDER", "Low and wide, a beam falling"), ("RIVET", "Very short, high"), ("SHRAPNEL", "Splinters, bright"), ("SCRAP", "Dirty, almost noise"), ("BELL JAR", "A cracked bell, long"), ("CONTROL ROD", "A clear tube, longer still"), ("GEIGER", "Clicks"), ("PLATE", "A sheet of iron, wide"), ("CORE", "Low and growling"), ("BUNKER", "Low, behind a wall"), ("FURNACE", "A rough, tuned roar")),
+rows(("CHAIN", "Strikes on the 1/32 while held"), ("CENTRIFUGE", "The same, 1/64"), ("CONVEYOR", "The same, 1/16"), ("TURBINE", "Metal that hums and stays"), ("REACTOR", "A low hum, slow to come"), ("SIREN", "A tone that wavers"), ("MELTDOWN", "A drone tearing itself apart"), ("ACID", "The classic line"), ("TOXIC", "Tight, and it squeals"), ("CAUSTIC", "Open, driven hard"), ("SLUDGE", "Dark, slow filter"), ("ACID RAIN", "Double notes, 1/32")), "names") + """
+<h3>Four families</h3>
+""" + rows(("ANVIL to FURNACE", "Struck: a hit a note"), ("CHAIN to CONVEYOR", "In time with the song while the key is down"), ("TURBINE to MELTDOWN", "These stay: hold a key, for breaks"), ("ACID to ACID RAIN", "One line, one note at a time. Some slide into the next; the filter opens and closes by itself over eight bars")))
 
 page("BASS", "Play lines and keep them", f"""
 {two(img("bass"), f"<p>Every white key is one note, always in the scale. The last notes leave a trail in the sky.</p><h3>Make a line</h3><ol><li>Press {B('REC')}. It waits for you.</li><li>Play. The first note starts the loop, and the song if it is stopped.</li><li>Press {B('REC')} again: it repeats, in 1, 2, 4, 8 or 16 bars.</li></ol>", "scr2")}
 {keys(SC, ["SUB", "ACID", "SQUARE", "REESE", "*ACCENT", "*SLIDE", "*OCT −", "*OCT +", "*KEY/GR", "*HOLD", "*CLEAR"])}
-<p>Press a key while another is down: it slides. Black 5–8 work while held. Black 9: your line stays in the key, or moves with the notes of GRAIN. CLEAR, again: it comes back.</p>
+<p>Press a key while another is down: it slides. Black 5–8 work while held. Black 9: your line stays in the key, or moves with the notes of SYNTH. CLEAR, again: it comes back.</p>
 <p>{B("SEL", "PLAY")} makes up a line; {B("SEL", "ARP")} brings back the one before. {B("SEL", "EDIT")} shows it as steps: hold one and turn knobs 1–4 (note, length, accent and slide, octave).</p>
 {rows(("PRESETS", "Kicks (it follows the loop's kick), Deep, Synco, Roll, Bounce, Offbeat, Rumble, Drone, and My Line 1–4"), ("ALGORITHM", "Sound. With SEL: notes on 1/16, 1/8, 1/4, or LONG"), ("SELECT", "Loop twice as long, or half. With SEL: key"))}
 {knobs(("KNOBS", ["Level", "Cutoff", "Resonance", "BPM"]), ("WITH SEL", ["Envelope", "Decay", "Drive", "Reverb"]))}""")
 
 page("Playing and recording", "Fingers, steps and takes", f"""
 <h3>What the white keys do</h3>
-{rows(("LOOPS, GRAIN, BASS", "They play. There is nothing to program"), ("DRUMS", f"They are the 16 steps. {B('SEL', 'EDIT')} makes them play"))}
+{rows(("LOOPS, SYNTH, BASS", "They play. There is nothing to program"), ("DRUMS", f"They are the 16 steps. {B('SEL', 'EDIT')} makes them play"))}
 <h3>Play and stop</h3>
 <p>{B("PLAY")} starts at the first bar of your loops. Again, and everything stops in a few milliseconds; only the echo and the reverb ring on.</p>
 <h3>Record</h3>
-{rows((B("REC"), "Counts one bar, then records. On GRAIN and BASS there is no count: it waits for your first note"), (B("REC") + " again", "Stops recording; the music goes on"), (B("SEL", "REC"), "Clears the engine. Again: it comes back"), (B("SEL", "ARP") + " on LIVE", "Undoes the take"))}
+{rows((B("REC"), "Counts one bar, then records. On SYNTH and BASS there is no count: it waits for your first note"), (B("REC") + " again", "Stops recording; the music goes on"), (B("SEL", "REC"), "Clears the engine. Again: it comes back"), (B("SEL", "ARP") + " on LIVE", "Undoes the take"))}
 <p>REC keeps what you play on the engine on screen, with its length, over what is there. The samples go to a loop of their own of 2, 4, 8 or 16 bars ({B("SEL", "REC")} on LIVE sets it).</p>
-{two(box("Always in time", "What you play a little early goes where it belongs and does not sound twice. A slice waits for the next sixteenth."), box("The guard", "If the processor gets too busy, GRAIN sends out fewer grains for a moment, and then the heaviest effects fade out, so that the sound does not break up. GLO, twice, shows how busy it is."))}""")
+{two(box("Always in time", "What you play a little early goes where it belongs and does not sound twice. A slice waits for the next sixteenth."), box("The guard", "If the processor gets too busy, the hits of SYNTH get shorter and fewer for a moment, and then the heaviest effects fade out, so that the sound does not break up. GLO, twice, shows how busy it is."))}""")
 
 page("SEQ", "Four versions of everything", f"""
 {two(img("seq"), rows(("White keys", "Four an engine: version A, B, C, D. While playing, it comes in at the next bar"), ("Black 1–4", "That version of all the engines at once"), ("Black 5–8", "Copy the version in hand there"), ("Black 9", "Sequence on or off. LOOPS: with the loop, or your slices alone"), ("Black 10", "The white keys play, or are steps"), ("Black 11", "Step and pitch back to normal")), "scr2")}
-{keys("A B C D *A *B *C *D A B C D *A *B *C *D".split(), ["ALL A", "ALL B", "ALL C", "ALL D", "COPY A", "COPY B", "COPY C", "COPY D", "*ON/OFF", "*PLAY/ST", "*RESET"], under=("LOOPS", "GRAIN", "BASS", "DRUMS"))}
+{keys("A B C D *A *B *C *D A B C D *A *B *C *D".split(), ["ALL A", "ALL B", "ALL C", "ALL D", "COPY A", "COPY B", "COPY C", "COPY D", "*ON/OFF", "*PLAY/ST", "*RESET"], under=("LOOPS", "SYNTH", "BASS", "DRUMS"))}
 {knobs(("KNOBS", ["Length", "Grid", "Pitch", "BPM"]), ("WITH SEL", ["Swing", "On, off", "Scale", "Key"]))}
 {rows(("SELECT", "Which engine"), ("PRESETS", "Scale: Minor, Phrygian, Dorian, Harmonic minor, Phrygian dominant, Major, Mixolydian"), ("ALGORITHM", "Key. The white key D is always the root"))}
 <p class="small">Try different lengths on each engine: 12 steps of hats against 16 of kick drift against each other.</p>""")
@@ -145,26 +145,26 @@ page("SEQ", "Four versions of everything", f"""
 FXN = "Lowpass,Hipass,Sweep,Phaser,Drive,Crush,Reverb,Delay,Gate 8,Gate 16,Pump,Freeze,Roll 8,Roll 16,Reverse,Tape stop".split(",")
 page("FX", "Sixteen effects, each on its tracks", f"""
 {two(img("fx"), rows(("White keys", "One effect each. A tap: on or off. Held: only while you hold it"), ("Black 1–5", "The tracks it goes to. Lit: it goes there"), ("Black 6", "All the tracks, or none"), ("Black 11", "Every effect off")), "scr2")}
-{keys([x.upper() for x in FXN], ["LOOPS", "GRAIN", "BASS", "DRUMS", "SAMPLES", "*ALL", "", "", "", "", "*ALL OFF"])}
+{keys([x.upper() for x in FXN], ["LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPLES", "*ALL", "", "", "", "", "*ALL OFF"])}
 <p>Hold an effect and press the black keys to choose its tracks: it stays on when you let go. With nothing held, they change the last one you touched.</p>
 <p>From an engine, FX opens on it: the white keys are the effects of that engine only. From LIVE, each effect goes to the tracks you gave it. SELECT chooses the engine for the keys and the knobs, or ALL.</p>
 {knobs(("KNOBS", ["Chorus", "Reverb", "Delay", "Drive"]), ("WITH SEL", ["Filter", "Level", "Low", "High"]))}
-{box("For the dark", "Reverb and Freeze on GRAIN alone, held for a bar, then Tape stop on everything. Crush on LOOPS turns metal into sand.")}""")
+{box("For the dark", "Reverb and Freeze on SYNTH alone, held for a bar, then Tape stop on everything. Crush on LOOPS turns metal into sand.")}""")
 
 page("Samples", "Eleven sounds from inside the plant", f"""
 {two(img("samples"), f"<p>{B('ARP')} opens them.</p>" + rows(("Black 1–11", "Choose one and play it. Again: it stops"), ("White keys", "Play it at the notes of the scale. D: as recorded"), (B("SEL") + " + black", "Back to how it was recorded"), (B("REC"), "Records them, with their notes, in the free loop")), "scr2")}
 {keys(SC, ["GEIGER", "SIREN", "IMPACT", "SUB DROP", "REVERSE", "STEAM", "SCRAPE", "RADIO", "GROWL", "GHOST", "MELTDOWN"])}
 {knobs(("EACH ONE", ["Level", "Tune", "Length", "Filter"]), ("SEL: ALL", ["Reverb", "Delay", "Drive", "Chorus"]))}
 <p class="small">The first set belongs to each sample; the second to all of them.</p>
-<h3>Your own loops</h3><p>Six more loops of up to 3.3 seconds each can be loaded over USB, from the page the installer's site links to, with the music stopped. They come after PLUTONIUM on LOOPS, and DEBRIS, SHRAPNEL and BLACK RAIN make grains of them too.</p>""")
+<h3>Your own loops</h3><p>Six more loops of up to 3.3 seconds each can be loaded over USB, from the page the installer's site links to, with the music stopped. They come after PLUTONIUM on LOOPS.</p>""")
 
 page("Shape and mix", "Envelope, LFO, mixer and equalizer", f"""
 <div class="four">{img("env")}{img("lfo")}{img("mixer")}{img("eq")}</div><div class="four cap"><span>{B("ENV")}</span><span>{B("LFO")}</span><span>{B("EDIT")}</span><span>{B("EDIT")} twice</span></div>
-<h3>Envelope</h3>{knobs(("LOOPS", ["Attack", "Decay", "Rate", "Pump"]), ("GRAIN", ["Attack", "Release", "Tone", "Pump"]), ("BASS", ["Cutoff", "Reso", "Envelope", "Decay"]), ("DRUMS", ["Attack", "Decay", "Tune", "Punch"]))}
+<h3>Envelope</h3>{knobs(("LOOPS", ["Attack", "Decay", "Rate", "Pump"]), ("SYNTH", ["Attack", "Release", "Tone", "Pump"]), ("BASS", ["Cutoff", "Reso", "Envelope", "Decay"]), ("DRUMS", ["Attack", "Decay", "Tune", "Punch"]))}
 <h3>LFO</h3>{knobs(("ALL OF THEM", ["Wobble", "Tremolo", "Rate", "Sweep"]))}
 <p class="small">Wobble is the pitch, tremolo the level, sweep the filter; the rate is in time. SELECT changes the engine, and the white keys play it. SEL gives you the other page's knobs.</p>
-<h3>Mixer</h3>{knobs(("KNOBS", ["Loops", "Grain", "Bass", "Drums"]), ("WITH SEL", ["Samples", "Main", "Glue", "BPM"]))}
-<p>White keys 1–5 mute. GLUE is a compressor on the whole mix, with the pump of techno: at each kick the rest gives way and comes back in time. With no kick from DRUMS, the lows of the loop push the bass and the grains. 40 is where it starts, 100 is a lot, 0 is off. The lamps beside MAIN show how much it holds back.</p>
+<h3>Mixer</h3>{knobs(("KNOBS", ["Loops", "Synth", "Bass", "Drums"]), ("WITH SEL", ["Samples", "Main", "Glue", "BPM"]))}
+<p>White keys 1–5 mute. GLUE is a compressor on the whole mix, with the pump of techno: at each kick the rest gives way and comes back in time. With no kick from DRUMS, the lows of the loop push the bass and the synth. 40 is where it starts, 100 is a lot, 0 is off. The lamps beside MAIN show how much it holds back.</p>
 <h3>Equalizer</h3><p>Low, mid, high and a filter for each track, or for all: SELECT chooses. 50 is flat.</p>""")
 
 page("Projects", "Six, on one button", f"""
@@ -175,36 +175,36 @@ page("Projects", "Six, on one button", f"""
 {box("For a set", "Changing project needs a stop. For songs that must run into each other, use the four versions A–D of one project.")}""")
 
 SG = re.findall(r'\{"([^"]+)", (\d+), (\d+), (\d+), (\d+), (\d+), BS_(\w+),', (ROOT / "app/songs.h").read_text())
-PR = re.findall(r'^    \{"([A-Z -]+)", +TX_', (ROOT / "app/grain.h").read_text(), re.M)
+PR = re.findall(r'^    \{"([A-Z -]+)", +[0-9.]+f,', (ROOT / "app/synth.h").read_text(), re.M)
 LN = ["Cobalt", "Cesium", "Radon", "Thorium", "Polonium", "Plutonium"]; NT = "D D# E F F# G G# A A# B C C#".split(); SCN = ["minor", "phrygian", "dorian", "harm. minor", "phryg. dom."]
-assert len(SG) == 12 and len(PR) == 20
+assert len(SG) == 12 and len(PR) == 25
 page("Twelve dark songs", "To start from, or to take apart", f"""
 <p>The first time you switch on after installing, Reactor 4 is open. Change a song, save it, and it is yours. An empty place holds a song.</p>
 {rows(("Hold " + B("SAVE") + " + white 1–6", "Opens that place: your project, or its song if it is empty"), ("Hold " + B("SAVE") + " + PRESETS", "Goes through the twelve songs, and an empty one"), ("Hold " + B("SAVE") + ", " + B("REC") + " twice", "The first six songs in the six places. It erases what they had"), (B("SEL", "SAVE"), "The next song"))}
-<table class="songs"><tr><th></th><th>SONG</th><th>BPM</th><th>KEY</th><th>LOOP</th><th>GRAIN</th><th>BASS</th></tr>""" + "".join(f"<tr><td>{i + 1}</td><td><b>{n.title()}</b></td><td>{b}</td><td>{NT[int(r)]} {SCN[int(s)]}</td><td>{LN[int(l)]}</td><td>{PR[int(p)].title()}</td><td>{bs.title()}</td></tr>" for i, (n, b, r, s, l, p, bs) in enumerate(SG)) + f"""</table>
-<h3>Four versions of each</h3><p>A the groove. B the drive, with more drums. C the peak. D the break: few drums, long sounds. On SEQ, black keys 1–4 change all the engines at the next bar.</p>
+<table class="songs"><tr><th></th><th>SONG</th><th>BPM</th><th>KEY</th><th>LOOP</th><th>SYNTH</th><th>BASS</th></tr>""" + "".join(f"<tr><td>{i + 1}</td><td><b>{n.title()}</b></td><td>{b}</td><td>{NT[int(r)]} {SCN[int(s)]}</td><td>{LN[int(l)]}</td><td>{PR[int(p)].title()}</td><td>{bs.title()}</td></tr>" for i, (n, b, r, s, l, p, bs) in enumerate(SG)) + f"""</table>
+<h3>Four versions of each</h3><p>A the groove. B the drive, with more drums. C the peak. D the break: few drums, and keys held down that play by themselves. On SEQ, black keys 1–4 change all the engines at the next bar.</p>
 {box("Your own work is safe", "A song opens in an empty place. If all six are in use, a tap of SAVE asks before it writes over one.")}""")
 
 page("MIDI", "Clock and channels", f"""
 {two(img("midi"), f"<p>{B('SEL', 'SEQ')} opens it.</p>" + rows(("CLOCK", "FOLLOW a clock that comes over USB or the MIDI jack, 80–220 BPM. SEND one over USB. Or OFF"), ("PLAY/STOP", "Obey, or send, start and stop"), ("OFFSET", "−20 to +20 ms, to line it up by ear"), ("NOTES", "Play the engines from outside")), "scr2")}
 <ul><li>With the other machine already running, PLAY waits and comes in on its next bar.</li><li>If the clock is lost, the music goes on at the same tempo.</li><li>The FM-1 has no MIDI out jack: clock goes out over USB only.</li></ul>
 <h3>Channels</h3><p>With SEL, a channel for each engine: 1–16, OFF, or THE REST. These are the first ones:</p>
-{rows(("3 · LOOPS", "From C1 (36), one a slice"), ("the rest · GRAIN", "A note is a sound, in the colour chosen"), ("2 · BASS", "Any note"), ("10 · DRUMS", "35, 36 kick · 38, 40 snare · 39 clap · 42, 44 closed hat · 46 open hat · 41–47 odd toms · 37, 56 perc · 49, 51 cymbal"))}""")
+{rows(("3 · LOOPS", "From C1 (36), one a slice"), ("the rest · SYNTH", "A note is a sound, in the colour chosen"), ("2 · BASS", "Any note"), ("10 · DRUMS", "35, 36 kick · 38, 40 snare · 39 clap · 42, 44 closed hat · 46 open hat · 41–47 odd toms · 37, 56 perc · 49, 51 cymbal"))}""")
 
-page("SEL, all in one place", "The second job of each control", rows((B("SEL") + " tapped", "Keeps the second set of knobs until the next tap"), (B("SEL", "HOME"), "Straight to LIVE"), (B("SEL", "SEQ"), "MIDI"), (B("SEL", "EDIT"), "White keys: steps or play. GRAIN: colours or notes · BASS, LOOPS: see the steps"), (B("SEL", "SAVE"), "New project with a song. Again: the next song"), (B("SEL", "REC"), "Clear the sequence. Again: it comes back. On LIVE: length of the samples' loop"), (B("SEL", "PLAY"), "DRUMS: a new pattern · GRAIN: a new atmosphere · BASS: a new line"), (B("SEL", "ARP"), "LIVE: undo the take · DRUMS: pattern before · GRAIN: atmosphere before · LOOPS: hold · BASS: line before"), (B("SEL") + " + mute", "LIVE, mixer: wait for the bar"), (B("SEL") + " + step", "DRUMS: accent"), (B("SEL") + " + PRESETS", "GRAIN, BASS: scale"), (B("SEL") + " + SELECT", "GRAIN, BASS: key · LOOPS: a fill"), (B("SEL") + " + ALGORITHM", "GRAIN, BASS: LONG, 1/16, 1/8, 1/4"), (B("SEL") + " + OCT − +", "Keys on PLAY: grains a semitone down or up")) +
+page("SEL, all in one place", "The second job of each control", rows((B("SEL") + " tapped", "Keeps the second set of knobs until the next tap"), (B("SEL", "HOME"), "Straight to LIVE"), (B("SEL", "SEQ"), "MIDI"), (B("SEL", "EDIT"), "White keys: steps or play. SYNTH: colours or notes · BASS, LOOPS: see the steps"), (B("SEL", "SAVE"), "New project with a song. Again: the next song"), (B("SEL", "REC"), "Clear the sequence. Again: it comes back. On LIVE: length of the samples' loop"), (B("SEL", "PLAY"), "DRUMS: a new pattern · SYNTH: a new sequence · BASS: a new line"), (B("SEL", "ARP"), "LIVE: undo the take · DRUMS: pattern before · SYNTH: sequence before · LOOPS: hold · BASS: line before"), (B("SEL") + " + mute", "LIVE, mixer: wait for the bar"), (B("SEL") + " + step", "DRUMS: accent"), (B("SEL") + " + PRESETS", "SYNTH, BASS: scale"), (B("SEL") + " + SELECT", "SYNTH, BASS: key · LOOPS: a fill"), (B("SEL") + " + ALGORITHM", "SYNTH, BASS: LONG, 1/16, 1/8, 1/4"), (B("SEL") + " + OCT − +", "Keys on PLAY: grains a semitone down or up")) +
 f'<div class="four g2">{img("legend")}{img("system")}</div><div class="four cap g2"><span>{B("GLO")}: the legend</span><span>{B("GLO")} twice: the machine</span></div>')
 
 page("Installing", "And what to check afterwards", f"""
 <p>You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the FM-1 holds now may be lost: back up first if your firmware can.</p>
 <ol><li>Leave the FM-1 switched on, music stopped, and connect it straight to the computer.</li><li>Open the install page, or the installer of your firmware hub with the .fwsc file, press Install and allow MIDI.</li><li>The chimneys light up as it is written. Do not unplug it or switch it off until it says DONE. If the cable drops, the screen says USB LOST: plug it in again and it carries on.</li></ol>
 <h3>First check, five minutes</h3>
-<ul><li>Play Reactor 4 for a minute, and change version on SEQ (black 1–4).</li><li>On GRAIN, turn SCATTER and MUTATE to 100, and SEL + knobs 1 and 2 to the top.</li><li>GLO twice: DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.</li><li>Save, switch off and on, and see that your project comes back.</li></ul>
+<ul><li>Play Reactor 4 for a minute, and change version on SEQ (black 1–4).</li><li>On SYNTH, turn SCATTER and MUTATE to 100, and SEL + knobs 1 and 2 to the top.</li><li>GLO twice: DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.</li><li>Save, switch off and on, and see that your project comes back.</li></ul>
 <h3>A safety net</h3><p>The installer offers m-bootloader. With it, holding PLAY while switching on opens a recovery menu, even if a firmware will not start. It is worth having. It replaces M-VAVE's bootloader. <b>Back to the stock firmware</b>, on the same page, puts M-VAVE's own firmware back.</p>
 <h3>If something is wrong</h3>
 {rows(("The FM-1 is not found", "Close other tabs and apps that use MIDI, and try another cable"), ("It stopped halfway", "Unplug, plug in again and press Install: it carries on"), ("The sound breaks up", "GLO twice: write down CPU PEAK, DROPOUTS and GUARD"), ("It crashed", "Do not switch it off: “Report a problem” on the page reads the crash record"))}
 <p class="small">You install it at your own risk, without warranty.</p>""")
 
-page("Facts", "In figures", rows(("Version", VER), ("Audio", "Computed at 22.05 kHz, played at 44.1 kHz, stereo"), ("Tempo", "80–220 BPM"), ("Grain", "20 sounds from 8 recordings or the loop; up to 14 grains at once"), ("Sequences", "Drums: 32 steps. Loops: 4 bars. Grain: 32 sounds, bass: 40 notes, up to 16 bars. 4 versions each"), ("Drums", "8 tracks, 8 patterns, 2 kits"), ("Loops", "6 built in, 6 slots of 3.3 s"), ("MIDI in", "USB and TRS jack: notes, clock, start, stop, continue, song position"), ("MIDI out", "USB: clock, start, stop"), ("State", "Tested in the simulator. Not yet on a real FM-1"), ("Not in it", "Sampling from the FM-1 itself, changing project without stopping, MIDI notes out, control changes")) + """
+page("Facts", "In figures", rows(("Version", VER), ("Audio", "Computed at 22.05 kHz, played at 44.1 kHz, stereo"), ("Tempo", "80–220 BPM"), ("Synth", "25 sounds, METAL (FM) and ACID (saw and filter); up to 14 hits at once"), ("Sequences", "Drums: 32 steps. Loops: 4 bars. Synth: 32 sounds, bass: 40 notes, up to 16 bars. 4 versions each"), ("Drums", "8 tracks, 8 patterns, 2 kits"), ("Loops", "6 built in, 6 slots of 3.3 s"), ("MIDI in", "USB and TRS jack: notes, clock, start, stop, continue, song position"), ("MIDI out", "USB: clock, start, stop"), ("State", "Tested in the simulator. Not yet on a real FM-1"), ("Not in it", "Sampling from the FM-1 itself, changing project without stopping, MIDI notes out, control changes")) + """
 <h3>Credits</h3><div class="cred">
 <p>ROXTECH is made from ROXDRUM 1.9.9, which is a modified MemCard 1.0.2 by alb:bis, and is not an official MemCard release. It is built on fm1-base (Charles Vestal and others) and felucca-bsp (Leo Kuroshita, Hügelton Instruments). How LOOPS is played follows CHOPPAH, by Laurens Profittlich.</p>
 <p>The sounds were made for ROXTECH from three open sources: Plaits, by Émilie Gillet (Mutable Instruments, MIT licence), the industrial recipes of Bigorna, by Nuno Zimas (GPL-3.0), and the drums of X0X (Charles Vestal, after 8W8 and 9W9 by athousanddetails and ER-99 by Matthew Cieplak, GPL-3.0). The reference for the mood is MT4, by Exsiderurgica: no code or sound of it is used. The sequence that drifts and can be held is the idea of the Turing Machine, by Music Thing Modular. The look owes ideas to AFFINE, JIANT FM and Mutable Dreams.</p>

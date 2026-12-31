@@ -18,6 +18,6 @@ install = "https://github.com/roxtheninja/roxtech"
 screenshot = "docs/img/roxtech.png"
 licence = "GPL-3.0-only"
 author = "ROXTECH"
-description = "Industrial loops, granular atmospheres that never quite repeat, bass and a hard drum machine, for playing dark techno live."
+description = "Industrial loops, metal and acid sequences that never quite repeat, bass and a hard drum machine, for playing dark techno live."
 tags = ["groovebox", "sampler", "generative"]
 credits = "What it is built from is on the last page of the manual."

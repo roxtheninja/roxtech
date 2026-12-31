@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH: the envelope and the movement (LFO) of LOOPS, BASS and DRUMS, as the grains have theirs. Included by engine.h before
+/* ROXTECH: the envelope and the movement (LFO) of LOOPS, BASS and DRUMS, as the synth has its own. Included by engine.h before
  * the engines' voices. Everything at rest costs nothing. */
 enum { LF_WOB, LF_TREM, LF_RATE, LF_SWEEP, NLF };
 enum { MB_BREAK, MB_BASS, MB_DRUM, NMB };

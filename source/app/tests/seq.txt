@@ -44,7 +44,7 @@ tapkey w4
 expect seq_to 1
 turn K1 -4
 expect len -1
-turn K2 2
+turn K2 1
 turn K3 2
 expect tr 2
 expect rate 2

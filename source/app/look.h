@@ -52,7 +52,7 @@ static void wash(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, uint32_
         }
     }
 }
-/* four dots of a shade, t 0..256 between two colours, in a 4 x 4 pattern of few steps: the grain of an old console, and no wide bands */
+/* four dots of a shade, t 0..256 between two colours, in a 4 x 4 pattern of few steps: the dots of an old console, and no wide bands */
 static const uint8_t BAY[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 static void dth(uint16_t *o, uint16_t c0, uint16_t c1, uint32_t t, int32_t y)
 {

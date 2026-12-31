@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ROXTECH's sounds, made offline: samples/{textures,loops,fx,drums}/*.wav. The firmware is built from those files, not from this script.
+"""ROXTECH's sounds, made offline: samples/{loops,fx,drums}/*.wav. The firmware is built from those files, not from this script.
 
     gen_sounds.py PLR BIGORNA_OUT SAMPLES_DIR        (needs numpy and scipy)
 
@@ -83,42 +83,6 @@ def save(path, x, sr, peak=0.9):
     wavfile.write(p, sr, np.round(y * 32767).astype(np.int16))
     print("%-28s %.2f s" % (path, len(y) / sr))
 
-# ---- textures: what the grains are cut from. Two seconds, seamless, 11025 Hz; tonal ones on one note (app/tools/samples.py has which)
-TEX = 2.0
-def seamless(x, secs=TEX, xf=0.35):
-    n, m = int(secs * SR), int(xf * SR); x = fit(x, secs + xf); w = np.sin(np.linspace(0, np.pi / 2, m))
-    y = x[:n].copy(); y[:m] = x[:m] * w + x[n:n + m] * w[::-1]; return y
-def level(x):                                              # the grains take any part of it: its loudness kept even
-    w = int(0.25 * SR); e = np.sqrt(np.convolve(np.pad(x * x, w, mode="wrap"), np.ones(w) / w, "same")[w:-w]); return x * (1 / (e + 0.15 * e.max()))
-L = TEX + 0.4
-def textures():
-    t = {}
-    a = plr(E_SWARM, L, 48, .22, (.25, .5), .15) + .7 * plr(E_STRINGS, L, 48, .1, (.2, .6), .35)
-    t["hum"] = level(seamless(drive(lp(a, 2600), 1.6)))
-    a = plr(E_MODAL, L, 48, .34, .55, .85, .8, .9) + .6 * plr(E_MODAL, L, 48, .62, .35, .9, 1.1, .9) + .35 * plr(E_STRING, L, 48, .8, .4, .8, .6, .9)
-    t["iron"] = level(seamless(wet(norm(a), 2.5, 3500, .9)))
-    a = plr(E_FORMANT, L, 48, (.3, .55), (.35, .6), .5) * .5 + plr(E_SPEECH, L, 48, .18, .45, (.15, .8)) * .8 + .5 * plr(E_SPEECH, L, 48.12, .18, .55, (.7, .2))
-    t["choir"] = level(seamless(wet(lp(norm(a), 3200), 2.8, 3000, 1.5)))
-    a = plr(E_FM, L, 60, .72, (.45, .2), .1, .67, .8) + .7 * plr(E_ADD, L, 60, .6, (.75, .5), .25)
-    t["glass"] = level(seamless(wet(norm(a), 2.2, 5000, .7)))
-    a = plr(E_SHAPE, L, 36, (.2, .8), (.3, .9), (.2, .7)) + .8 * plr(E_TERRAIN, L, 36, .6, (.3, .8), (.2, .6)) + .5 * plr(E_VA, L, 24, .3, .5, .6)
-    t["growl"] = level(seamless(lp(drive(norm(a), 3.0), 3200)))
-    # without a note
-    a = norm(plr(E_NOISE, L, (70, 90), .7, (.4, .8), .4)) * .5 + bp(fit(big("RADIO", 3), L), 500, 4500) + .8 * crush(bp(noise(L), 1200, 4800), 4, 6) * (.4 + .6 * np.repeat(rng.random(24), int(L * SR / 24) + 1)[:int(L * SR)])
-    t["static"] = level(seamless(a))
-    m = np.zeros(int(L * SR))
-    def put(x, at, g):
-        i = int(at * SR); x = x[:len(m) - i]; m[i:i + len(x)] += x * g
-    for i, (n, s) in enumerate([("CLANG", 2), ("SCRAPE", 3), ("RATTLE", 2), ("STAMP", 4), ("SCRAPE", 7), ("CLANG", 5), ("RATTLE", 7), ("SLAM", 4), ("MACHINE", 1), ("CLANG", 7), ("METAL_HIT", 5), ("RATTLE", 4)]): put(big(n, s), i * L / 12, .9)
-    m += .5 * fit(big("MACHINE", 6), L) + .35 * fit(big("NOISE_ENGINE", 5), L)
-    t["machine"] = level(seamless(wet(m, 1.2, 4000, .5)))
-    m[:] = 0; at = 0.0
-    while at < L - .02:                                     # a counter near something it should not be near
-        k = rng.random(); c = env(noise(.03), .0012) if k < .6 else env(np.sin(2 * np.pi * rng.choice([1100, 1760, 2637, 3520]) * np.arange(int(.05 * SR)) / SR), .012) if k < .85 else fit(big("FM_GLITCH", rng.integers(0, 8)), .08)
-        put(norm(c), at, rng.uniform(.4, 1)); at += rng.exponential(.024) + .003
-    t["geiger"] = seamless(wet(m, .5, 5000, .35))
-    for n, x in t.items(): save(f"textures/{n}.wav", hp(x, 30), 11025, .95)
-
 # ---- loops: a bar or two, made round: every tail that passes the end is at the beginning
 def loop(name, bpm, steps, tracks, bus=1.5, tone=9000, top=.93):
     n = int(round(steps * SR * 15 / bpm)); six = n / steps; mix = np.zeros(n)
@@ -187,5 +151,5 @@ def drums():
     out("rust_cymbal", wet(drive(lay(big("CYMBAL", 0, .8), .7 * big("CLANG", 1)), 1.5), .9, 6000, .4) * dec(.3), .70, .25)
     save("fx/crash.wav", fade(fit(wet(drive(lay(big("CYMBAL", 3), .8 * big("CYMBAL", 0), .3 * big("METAL_HIT", 5)), 1.4), 1.0, 7000, .3) * dec(.35), .95), 0, .35), 22050, .95)
 
-what = sys.argv[4:] or ["textures", "loops", "shots", "drums"]
+what = sys.argv[4:] or ["loops", "shots", "drums"]
 for w_ in what: globals()[w_]()

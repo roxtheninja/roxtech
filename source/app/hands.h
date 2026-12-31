@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH: LOOPS and GRAIN under the fingers. What is played is what REC keeps, with its length; there is nothing to program.
+/* ROXTECH: LOOPS and SYNTH under the fingers. What is played is what REC keeps, with its length; there is nothing to program.
  *   LOOPS  white: the slices (held, they loop; K1-K4 are that key's). black 1-10: rolls, reverse, glitch ... while held. 11: erase
- *   GRAIN  white: a chord each, or your own chord, a note a finger. black 1-8: the chord's colour. 9: chords / notes. 10: hold. 11: clear, and back.
- *          REC waits for the first chord; REC again closes the loop, 1 to 16 bars. SEL + PLAY makes an atmosphere up, SEL + ARP brings the ones before
+ *   SYNTH  white: a chord each, or your own chord, a note a finger. black 1-8: the chord's colour. 9: chords / notes. 10: hold. 11: clear, and back.
+ *          REC waits for the first chord; REC again closes the loop, 1 to 16 bars. SEL + PLAY makes a sequence up, SEL + ARP brings the ones before
  *   BASS   white: a note each, always in the scale. black 1-4: the sound. 5 accent, 6 slide, 7 and 8 an octave down and up, while held.
  *          9: stay in the key / follow the pads. 10: hold. 11: clear. REC, SEL + PLAY and SEL + ARP as in PADS */
 static const char *const KPN[NKP] = {"ROLL 1/8", "ROLL 1/16", "ROLL 1/32", "REVERSE", "GLITCH", "HALF SPEED", "TAPE STOP", "GATE", "RANDOM", "DUB"};
@@ -136,7 +136,7 @@ static SMALL void pt_swap(int e)                   /* the take before; again: th
         w->line = l; w->fix = f; bs_seq = 1;
     }
     w->t = t; ptk_new = 1;
-    app_say(e == E_PAD ? "ATMOSPHERE BACK" : "LINE BACK", "");
+    app_say(e == E_PAD ? "SEQUENCE BACK" : "LINE BACK", "");
 }
 static void pt_clear(int e)
 {
@@ -146,12 +146,11 @@ static void pt_clear(int e)
     ptk_t *t = tk_own(e);
     if (t) { pt_empty(t); app_say("CLEAR", ""); }
 }
-static SMALL void pad_dream(void)                  /* SEL + PLAY: an atmosphere. Sounds, not a melody: where they fall, how long they last, few and low
-                                                    * notes; and a new seed, so that each one's dice are new too */
+static SMALL void pad_dream(void)                  /* SEL + PLAY: a sequence. Which sixteenths are struck comes from one bar, that comes back with a change or two;
+                                                    * the notes, from few degrees; and a new seed, so that each sound's dice are new too */
 {
-    static const char *const N[6] = {"DRONES", "SIGNALS", "CALLS", "SWARM", "PULSES", "SIREN"};
-    static const uint32_t R[6] = {0x04110411u, 0x20812081u, 0x00490841u, 0x10244100u, 0x24212421u, 0x08200882u};     /* two bars, a bit a sixteenth */
-    static const uint8_t T[8] = {CH_NOTE, CH_NOTE, CH_OPEN, CH_CLUST, CH_NOTE, CH_SUS2, CH_OPEN, CH_TRIAD};
+    static const char *const N[6] = {"SPARSE", "BROKEN", "ROLLING", "THREES", "MACHINE", "ALIVE"};
+    static const uint8_t DN[6] = {4, 7, 11, 5, 9, 3};                     /* how many of the sixteen */
     static const uint8_t D[8] = {0, 0, 0, 1, 5, 4, 0, 3};
     static uint32_t before = 99;
     pt_off();
@@ -160,27 +159,25 @@ static SMALL void pad_dream(void)                  /* SEL + PLAY: an atmosphere.
     uint32_t k = dr_rnd(6); if (k == before) k = (k + 1u) % 6u;
     before = k;
     ptk.x[1] = (uint8_t)dr_rnd(256); ptk.x[2] = (uint8_t)dr_rnd(256);
-    memset(gr_salt[ver_next[V_PAD]], 0, sizeof gr_salt[0]);
-    ptk.bars = 4;
-    int c = 0;
-    if (!k) for (uint32_t at = 0; at < 64u; ) {                           /* long ones, end to end */
-        const uint32_t l = 8u << dr_rnd(3);
-        ptk.e[c].at = (uint8_t)at; ptk.e[c].len = (uint8_t)(l > 64u - at ? 64u - at : l); ptk.e[c++].key = D[dr_rnd(8)] | (int32_t)T[dr_rnd(8)] << 8;
-        at += l;
-    } else {
-        const uint32_t r = R[dr_rnd(6)];
-        const int bed = k == 2 || k == 5;                                 /* CALLS, SIREN: a long sound, and something that answers */
-        for (uint32_t i = 0; i < 64u && c < PT_PADS; i++) {
-            int on = r >> (i & 31u) & 1u;
-            if (k == 3) on = !(i & 1u) && dr_rnd(3) != 0; else if (k == 4) on = (i % 3u == 0u || i % 16u == 14u) && dr_rnd(6) != 0;
-            if (i >= 32u && !dr_rnd(5)) on = !on;                         /* the second time round is not quite the first */
-            if (bed && i % 32u < 12u) on = i % 32u == 0u;
-            if (!on) continue;
-            const uint32_t d = D[dr_rnd(8)] + (k != 2 && !dr_rnd(4) ? 7u : 0u);
-            ptk.e[c].at = (uint8_t)i; ptk.e[c].len = (uint8_t)(bed && i % 32u == 0u ? 12u : 1u + dr_rnd(k == 3 ? 2u : 4u)); ptk.e[c++].key = (int32_t)d | (int32_t)T[dr_rnd(8)] << 8;
-        }
-        for (int i = 0; i < c; i++) { const int n = pt_next(&ptk, i); if (ptk.e[i].len > n) ptk.e[i].len = (uint8_t)n; }
+    memset(mt_salt[ver_next[V_PAD]], 0, sizeof mt_salt[0]);
+    ptk.bars = 2;
+    uint32_t bar = 0;
+    uint8_t dg[16];
+    for (uint32_t i = 0; i < 16u; i++) {
+        dg[i] = (uint8_t)(D[dr_rnd(8)] + (!dr_rnd(4) ? 7u : 0u));
+        if (k == 3 ? i % 3u == 0u || !dr_rnd(8) : k == 4 ? (i & 3u) != 0u && dr_rnd(5) : dr_rnd(16) < DN[k]) bar |= 1u << i;
     }
+    if (!(bar & 0x000Fu)) bar |= 4u;
+    if (!(bar & 0xFF00u)) bar |= 0x0800u;
+    int c = 0;
+    for (uint32_t i = 0; i < 32u && c < PT_PADS; i++) {
+        int on = bar >> (i & 15u) & 1u;
+        if (i >= 16u && !dr_rnd(7)) on = !on;
+        if (!on) continue;
+        ptk.e[c].at = (uint8_t)i; ptk.e[c].len = 1;
+        ptk.e[c++].key = (int32_t)(i >= 16u && !dr_rnd(6) ? D[dr_rnd(8)] : dg[i & 15u]) | (int32_t)CH_NOTE << 8;
+    }
+    if (k == 0 || k == 5) for (int i = 0; i < c; i++) { const int n = pt_next(&ptk, i), l = k ? 8 : 2; ptk.e[i].len = (uint8_t)(n < l ? n : l); }      /* ALIVE: long keys, that go on by themselves */
     st.seq_on = 1; ptk_new = 1;
     app_say(N[k], "");
     if (!st.playing) song_start();
@@ -401,7 +398,7 @@ static SMALL void bass_keys(uint32_t keys, uint32_t down)      /* the white keys
     if (down >> BK[8] & 1u) {
         const uint32_t l = bass_pend[0] % NBASSX;
         if (l < NBASSL) app_say("ONLY IN MY LINES", "");
-        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS GRAIN", ""); }
+        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS SYNTH", ""); }
     }
     if (down >> BK[9] & 1u) { ui.hold ^= 1u; if (!ui.hold && !no) bs_hand = BU_NONE; app_say(ui.hold ? "HOLD ON" : "HOLD OFF", ""); }
     if (down >> BK[10] & 1u) pt_clear(E_BASS);

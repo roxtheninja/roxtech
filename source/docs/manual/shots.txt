@@ -19,10 +19,10 @@ shot loops
 key w5 up
 tap HOME
 wait 2200
-shot grain
+shot synth
 press SEL
 wait 200
-shot grainsel
+shot synthsel
 release SEL
 wait 100
 press SEL

@@ -3,16 +3,16 @@
 A groovebox for playing dark techno live on the M-VAVE FM-1. Green on black; the lettering is Black Ops One, Tektur and Barlow Semi Condensed (OFL 1.1).
 Tested in the simulator; not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
 
-It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is **LOOPS**, what was PADS is **GRAIN**, and every sound is new.
+It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is **LOOPS**, what was PADS is **SYNTH**, and every sound is new.
 
 ## What is not ROXDRUM's
 
-- **GRAIN** (`app/grain.h`): a granular engine in the place of the pads. A key is a voice that only holds an envelope and sends out grains, cut from eight textures of two seconds in
-  flash (ADPCM, with a head for the decoder every 64 samples, so that a grain starts anywhere) or from the loop that is playing. The grains are a pool of 14: the cost has a ceiling
-  whatever is played, and the guard halves it. 20 presets: clouds, pulses in time with the song, stabs, and three made of the loop.
-- **The dice**: every sound of a take has its own, from the take's seed, its place and its salt: texture, place, length, octave, density. SCATTER (K2) is how far they may go from the
-  preset. MUTATE (K3) is how often a sound gets a new salt as it comes: at 0 the loop stays as it is, and that is what is saved.
-- **SEL + PLAY** makes up an atmosphere of four bars: DRONES, SIGNALS, CALLS, SWARM, PULSES or SIREN, with a new seed. SEL + ARP: the one before.
+- **SYNTH** (`app/synth.h`), in the place of the pads: two machines and 25 presets. METAL, 20 of them, is struck FM: a sine bent by two others at ratios that are not whole. ACID, the last
+  five, is one line, a saw through a resonant filter that saturates, with slides and accents. A key is a voice that strikes hits; METAL's are a pool of 14 and ACID is one, so the cost has a
+  ceiling whatever is played, and the guard halves it. A key held for more than two sixteenths goes on by itself. (1.0.0 had a granular engine here.)
+- **The dice**: every sound of a take has its own, from the take's seed, its place and its salt: ratios, bite, length, note of the scale, place across the room, a stutter. SCATTER (K2)
+  is how far they may go from the preset. MUTATE (K3) is how often a sound gets a new salt as it comes: at 0 the loop stays as it is, and that is what is saved.
+- **SEL + PLAY** makes up a sequence of two bars: SPARSE, BROKEN, ROLLING, THREES, MACHINE or ALIVE, with a new seed. SEL + ARP: the one before.
 - The colours of a key start with NOTE, OPEN and CLUSTER; the voicing is lower.
 - **LOOPS**: six industrial loops made for it, COBALT, CESIUM, RADON, THORIUM, POLONIUM, PLUTONIUM. The bass's KICKS line follows each one's kick.
 - **DRUMS**: two kits, RUST and IRON; kick and toms are synthesised and driven, the rest are samples. **ARP**: eleven new effects.
@@ -26,7 +26,7 @@ Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effec
 `docs/ROXTECH-manual.pdf`, has every page and control.
 
 - **Sound first**: the sound is worked out in the interrupt and the picture in what is left. A strip of the screen is drawn only when something on it has changed. A guard measures every
-  audio block: when one takes nearly all its time, or 85 % on average, the grains get fewer, then the dearest effects fade out. GLO, last page: CPU, DROPOUTS, GUARD, GRAINS.
+  audio block: when one takes nearly all its time, or 85 % on average, the hits get shorter and fewer, then the dearest effects fade out. GLO, last page: CPU, DROPOUTS, GUARD, HITS.
 - The program area goes up to 0xA0000, where the user loops begin (`app_end`): 634,812 B.
 - What the FM-1's build refuses and the simulator does not: a constant that reads as a register's address (0x10000..), `memmove`, `strcmp` and anything else outside
   memcpy / memset / memcmp, and 64-bit division or float conversion.

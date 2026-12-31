@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The audio engine (MemCard's, as ROXDRUM left it): sliced loops, grains, scenes, reverb. Computes at 22050 Hz, outputs at 44100 Hz. */
+/* The audio engine (MemCard's, as ROXDRUM left it): sliced loops, struck metal, scenes, reverb. Computes at 22050 Hz, outputs at 44100 Hz. */
 #include "fastmath.h"
 #include "samples.h"
 
@@ -7,7 +7,7 @@
 #define NSTEPS 8                                 /* two bars each: 16 bars */
 #define NVOICES 12                               /* notes held at once, and leaving */
 static volatile uint32_t brk_fx;                 /* BREAK's black keys that are the channel's own effects */
-static volatile uint8_t guard, guard_top;        /* 0 .. 4, and the highest since power-on: 1 the grains' tails, 2 half the grains, 3 and 4 the effects. A chord that is held is never cut */
+static volatile uint8_t guard, guard_top;        /* 0 .. 4, and the highest since power-on: 1 the hits get shorter, 2 half the hits, 3 and 4 the effects. A chord that is held is never cut */
 #include "fx.h"
 #define INTRO_CUT_S 5.4f
 
@@ -104,7 +104,7 @@ static struct {
 } st;
 
 /* the pad's shape (ENV) and movement (LFO), 0..100. 50: as the preset has it; SWEEP: 0 is off */
-enum { SH_ATT, SH_REL, SH_TONE, SH_PUMP, SH_WOB, SH_TREM, SH_RATE, SH_SWEEP, SH_SIZE, SH_DENS, SH_SCAT, SH_MUT, NSHAPE };      /* the grains': SIZE and DENSITY 50 as the preset has them; SCATTER, MUTATE: the hand's, a preset leaves them */
+enum { SH_ATT, SH_REL, SH_TONE, SH_PUMP, SH_WOB, SH_TREM, SH_RATE, SH_SWEEP, SH_DEC, SH_BITE, SH_SCAT, SH_MUT, NSHAPE };      /* METAL's: DECAY and BITE 50 as the preset has them; SCATTER, MUTATE: the hand's, a preset leaves them */
 static volatile uint8_t shape[NSHAPE] = {50, 50, 50, 50, 50, 50, 50, 0, 50, 50, 35, 25};
 static void shape_reset(void) { for (int i = 0; i < SH_SCAT; i++) shape[i] = i == SH_SWEEP ? 0 : 50; }
 
@@ -277,7 +277,7 @@ static void steps_init(void)                     /* the break's: none. The pads'
             q.key[i] = scene[v].prog[i] < 0 ? (int16_t)-1 : (int16_t)(scene[v].prog[i] | (int32_t)scene[v].type[i] << 8 | (scene[v].acc[i] > 0 ? 32 << 8 : scene[v].acc[i] < 0 ? 64 << 8 : 0));
         }
         pt_from(&ptkv[v], &q, 32u);
-        for (int e = 0; e < NVE; e++) { vset[e][v].rate = 0; vset[e][v].tr = 0; }
+        for (int e = 0; e < NVE; e++) { vset[e][v].rate = e == V_PAD; vset[e][v].tr = 0; }
     }
     for (int e = 0; e < NVE; e++) ver[e] = ver_next[e] = 0;
     ptk_new = 1;
@@ -319,7 +319,7 @@ static const struct { const char *name; uint8_t n; int8_t iv[5]; } CHTYPE[NCHTYP
     {"KEY", 4, {0, 3, 7, 10}},     /* the chord the scale itself has there: worked out in ch_iv; so are the next */
     {"TRIAD", 4, {0, 3, 7, 11}}, {"9TH", 5, {0, 3, 7, 10, 14}}, {"ADD9", 4, {0, 3, 7, 14}}, {"SUS2", 4, {0, 2, 7, 11}},
     {"SUS4", 4, {0, 5, 7, 11}},  {"6TH", 4, {0, 3, 7, 9}},      {"OPEN", 3, {0, 7, 11}},
-    {"NOTE", 2, {0, 12}},        {"CLUSTER", 3, {0, 1, 7}},
+    {"NOTE", 1, {0}},        {"CLUSTER", 3, {0, 1, 7}},
 };
 static int32_t ch_iv(int32_t deg, int32_t type, int32_t n)
 {
@@ -338,8 +338,8 @@ static int ch_notes(int32_t key, int8_t *iv)
     return n;
 }
 
-static uint8_t gr_salt[NVER][PT_EV];             /* which throw of the dice each sound of the takes is on: MUTATE changes it */
-#include "grain.h"
+static uint8_t mt_salt[NVER][PT_EV];             /* which throw of the dice each sound of the takes is on: MUTATE changes it */
+#include "synth.h"
 static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dice)    /* degree | type << 8; < 0 = release; the second layer adds to the first.
                                               * keep: fingers that change one at a time, so the notes that stay are not struck again */
 {
@@ -367,7 +367,7 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
     int32_t vnote[6], np = cn, lo = (int32_t)vc - 6, sum = 0;
     for (int n = 0; n < np; n++) {
         int32_t pc = scale_note(deg) + acc + civ[n];
-        if (fr) { vnote[n] = pc; sum += pc; continue; }
+        if (fr || type == CH_NOTE) { vnote[n] = pc; sum += pc; continue; }
         int32_t note = lo + (((pc - lo) % 12) + 12) % 12;
         if (note < 41) note += 12;
         for (int m = 0; m < n && CHTYPE[type].iv[n] >= 12; m++)      /* an extension: once up, away from the tone it would rub on */
@@ -375,7 +375,7 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
         vnote[n] = note;
         sum += note;
     }
-    if (!fr) vcs[layer] = vc = fm_clampf((float)sum / (float)np, 46.0f, 55.0f);
+    if (!fr && type != CH_NOTE) vcs[layer] = vc = fm_clampf((float)sum / (float)np, 46.0f, 55.0f);
     for (int n = 0; n < np; n++) {
         int32_t note = vnote[n];
         if (has >> n & 1u) continue;
@@ -388,9 +388,9 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
         if (!v) return;
         memset(v, 0, sizeof *v);
         v->on = v->gate = 1; v->pn = pad; v->nt = (int8_t)note;
-        v->d = gr_dice(pad, dice);
-        v->up = v->d.oct == 1 ? -12 : v->d.oct == 2 ? 12 : 0;
-        v->due = n * 160; v->idx = ~0u;                    /* the notes' first grains one after another */
+        v->d = mt_dice(pad, dice + (uint32_t)n * 13u, deg);
+        v->seed = dice + (uint32_t)n * 13u; v->deg = deg;
+        v->due = n * 200; v->idx = ~0u;
         v->att = PRE[pad].att; v->rel = v->rel0 = PRE[pad].rel;
     }
 }
@@ -993,13 +993,13 @@ static void engine_frame(float *outl, float *outr)
                 while (dg > 20) dg -= 7;
                 pk = (pk & ~255) | dg; pabs = (int32_t)at - bd;
                 edge = fresh && !bd;
-                if (edge && gr_rnd() % 100u < shape[SH_MUT]) gr_salt[ver[V_PAD]][pi] = (uint8_t)(gr_rnd() >> 9);
+                if (edge && mt_rnd() % 100u < shape[SH_MUT]) mt_salt[ver[V_PAD]][pi] = (uint8_t)(mt_rnd() >> 9);
             }
         }
         if (want < 0 && st.seq_on && pk >= 0 && pabs != pad_skip) tag = want = pk; else if (want < 0) tag = -1;
         if (st.audition >= 0 || want < 0) edge = 0;
         if (pad_again) { pad_again = 0; if (st.audition >= 0 && tag == cur_chord) edge = 1; }      /* the same chord, struck again */
-        dice = want < 0 || pk < 0 || st.audition >= 0 ? gr_rnd() : ((uint32_t)ptk.x[1] | (uint32_t)ptk.x[2] << 8) * 40503u + (uint32_t)ptk.e[pi].at * 7919u + (uint32_t)gr_salt[ver[V_PAD]][pi] * 104729u;      /* by hand: thrown every time */
+        dice = want < 0 || pk < 0 || st.audition >= 0 ? mt_rnd() : ((uint32_t)ptk.x[1] | (uint32_t)ptk.x[2] << 8) * 40503u + (uint32_t)ptk.e[pi].at * 7919u + (uint32_t)mt_salt[ver[V_PAD]][pi] * 104729u;      /* by hand: thrown every time */
     }
     if (want >= 0 && !nl) { lay[nl].key = want; lay[nl++].pad = CUR_INST; }       /* the sequence's, with the pad chosen now */
     uint32_t sig = (uint32_t)tag;                  /* what sounds: the chords and their pads */
@@ -1058,9 +1058,9 @@ static void engine_frame(float *outl, float *outr)
     float pl = 0.0f, pr = 0.0f;
     {
         static uint32_t vt;
-        if (!(vt++ & (GR_CTL - 1u)) || v_new) { if (v_new) vt = 1; v_new = 0; v_list(spb); }
+        if (!(vt++ & (MT_CTL - 1u)) || v_new) { if (v_new) vt = 1; v_new = 0; v_list(spb); }
         float two[2];
-        PLAT_FAR(v_sum)(vib_mul, two);
+        PLAT_FAR(v_sum)(two);
         pl = two[0]; pr = two[1];
     }
     for (int c = 0; c < 2; c++) vres[c] = flush(vres[c] * 0.98f);
@@ -1088,7 +1088,7 @@ static void engine_frame(float *outl, float *outr)
     fr += (pr - fr) * k;
     if (!(fl > -99.0f && fl < 99.0f && fr > -99.0f && fr < 99.0f)) {      /* what is not a number would stay for ever: the pads begin again */
         pad_heal++; fl = fr = dl = dr = vres[0] = vres[1] = 0.0f;
-        gr_quiet(); cur_chord = -2;
+        mt_quiet(); cur_chord = -2;
     }
     float air = (st.color > 50 ? (float)(st.color - 50) * 0.012f : 0.0f) + tone_air;
     dl += (fl - dl) * 0.35f;

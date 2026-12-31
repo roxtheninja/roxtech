@@ -2,8 +2,8 @@
 
 ![ROXTECH playing on its LIVE page](docs/roxtech-screen.png)
 
-ROXTECH turns the M-VAVE FM-1 into a live groovebox for dark techno: industrial loops sliced on the keys, a granular engine that makes atmospheres out of sequences of random
-sounds, bass and a hard drum machine, with build-ups, sixteen effects, four versions of each sequence and twelve dark songs to start from.
+ROXTECH turns the M-VAVE FM-1 into a live groovebox for dark techno: industrial loops sliced on the keys, a synth of metal and acid whose
+sequences never sound the same twice, bass and a hard drum machine, with build-ups, sixteen effects, four versions of each sequence and twelve dark songs to start from.
 
 - **[Install it](https://roxtheninja.github.io/roxtech/install/)** from Chrome or Edge, with the FM-1 connected by USB
 - **[Try it in the browser](https://roxtheninja.github.io/roxtech/emu/)**
@@ -20,7 +20,8 @@ Everything is in [`source/`](source): the firmware in `source/app`, the sounds i
 
 ## Versions
 
-- **1.0.0**: `source/`, and [Roxtech 1.0.0](Roxtech%201.0.0): the first one
+- **1.1.0**: `source/`, and [Roxtech 1.1.0](Roxtech%201.1.0): SYNTH, metal and acid, in the place of the granular engine
+- **1.0.0**: [Roxtech 1.0.0](Roxtech%201.0.0): the first one
 
 ## Licence and credits
 

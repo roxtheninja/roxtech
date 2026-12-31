@@ -7,7 +7,7 @@ expect proj 1
 shot song-live
 tap PLAY
 wait 2560
-expect cur_deg >-1
+expect hits >0
 expect bass_nt >0
 expect pads_on >0
 tap PLAY
@@ -108,5 +108,5 @@ reboot
 wait 2500
 expect proj 4
 expect bpm 134
-expect pt_n 2
+expect pt_n 14
 expect bl_n >2

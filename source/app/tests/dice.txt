@@ -1,4 +1,4 @@
-# GRAIN's dice: MUTATE at 0 the loop comes round the same, at 100 every sound is thrown again; SEL + PLAY, an atmosphere
+# SYNTH's dice: MUTATE at 0 the loop comes round the same, at 100 every sound is thrown again; SEL + PLAY, a sequence
 wait 2500
 expect song_1 1
 tap HOME
@@ -10,7 +10,7 @@ expect mutate 0
 tap PLAY
 wait 9000
 expect salts 0
-expect grains >0
+expect hits >0
 # K3, MUTATE: sounds change as they come
 turn K3 25
 expect mutate 100
@@ -21,16 +21,16 @@ turn K2 -25
 expect scatter 0
 turn K2 10
 expect scatter 40
-# a new atmosphere, in this version; SEL + ARP brings the one before
+# a new sequence, in this version; SEL + ARP brings the one before
 press SEL
 tap PLAY
 release SEL
 expect playing 1
 expect salts 0
 expect pt_n >1
-expect pt_bars 4
+expect pt_bars 2
 wait 3000
-expect grains >0
+expect hits >0
 # black key 1: a note alone; 3: a cluster
 tapkey b0
 expect ltype 22
@@ -40,4 +40,4 @@ tap PLAY
 wait 2500
 expect playing 0
 expect pads_on 0
-expect grains 0
+expect hits 0

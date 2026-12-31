@@ -9,12 +9,12 @@ You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the 
 3. Think about ticking "Also install m-bootloader": it gives a recovery menu (hold PLAY while switching on) even if a firmware does not start. It replaces M-VAVE's bootloader.
 4. The chimneys light up as it is written. Do not unplug it until it says DONE. If it stops halfway, plug it in again and press Install: it carries on.
 
-Without the page: `python3 base/tools/fm1_install.py roxtech-1.0.0.fwsc`, from fm1-base.
+Without the page: `python3 base/tools/fm1_install.py roxtech-1.1.0.fwsc`, from fm1-base.
 
 ## First check
 
 1. Play Reactor 4 for a minute; change version on SEQ (black keys 1-4).
-2. On GRAIN turn SCATTER and MUTATE to 100, and SEL + knobs 1 and 2 to the top.
+2. On SYNTH turn SCATTER and MUTATE to 100, and SEL + knobs 1 and 2 to the top. Go through PRESETS: METAL first, ACID the last five.
 3. GLO twice. DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.
 4. Save, switch off and on, and see that your project comes back.
 

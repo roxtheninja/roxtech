@@ -25,6 +25,11 @@ tapkey b10
 expect pt_n 8
 expect pt_bars 16
 # a new loop from silence: it starts with the first chord. Four chords, a bar each, tapped short and a little off: LONG joins them
+# LONG: each goes on until the next
+press SEL
+turn ALGO -1
+release SEL
+expect pad_rate 0
 tap REC
 wait 200
 expect pt_rec 1
@@ -125,12 +130,12 @@ wait 50
 expect pt_rec 0
 expect pt_bars 2
 expect pt_n 1
-# an atmosphere made up, all of the scale; it plays at once
+# a sequence made up, all of the scale; it plays at once
 press SEL
 tap PLAY
 release SEL
 expect pt_n >1
-expect pt_bars 4
+expect pt_bars 2
 shot pads-ideas
 tap PLAY
 # as played, on the 1/16: the length is the finger's
@@ -260,7 +265,7 @@ wait 100
 expect pad 2
 turn PRESET -3
 wait 100
-expect pad 19
+expect pad 24
 turn PRESET 1
 wait 100
 expect pad 0

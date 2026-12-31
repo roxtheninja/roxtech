@@ -94,7 +94,7 @@ void app_init(void)
     st.brk_vol = 80; st.pad_vol = 70; st.color = 70; st.motion = 30;
     st.bpm = 0.0f; st.space = scene[0].space;      /* 0: scene 1 takes its break's own tempo */
     scene_enter(1, 1);                             /* power-on: the second loop */
-    for (int i = 0; i < 89; i++) gr_step[i] = AD_STEP[i];
+    mt_init();
     shape_reset(); shape[SH_SCAT] = 35; shape[SH_MUT] = 25;
 }
 
@@ -111,6 +111,7 @@ void app_panic(void)
     if (lv_dwait) { dr_mute = (uint8_t)((dr_mute & ~lv_dwait) | (lv_dnext & lv_dwait)); lv_dwait = 0; }
     for (int t = 0; t < NDR; t++) dr_skip[t] = -1;
     for (int i = 0; i < NVOICES; i++) { vo[i].gate = 0; vo[i].rel = 0.004f; }
+    mt_hush();
     for (int i = 0; i < NSHOTV; i++) if (sh[i].d && sh[i].fade == 0.0f) sh[i].fade = 1.0f / 512.0f;
 }
 
@@ -289,7 +290,7 @@ static void pks_put(void)
 {
     for (int v = 0; v < NVER; v++) {
         memcpy(dsv.ptk_[v].e, ptkv[v].e, sizeof dsv.ptk_[v].e); dsv.ptk_[v].bars = ptkv[v].bars; memcpy(dsv.ptk_[v].x, ptkv[v].x, 3);
-        for (int i = 0; i < PT_PADS; i++) dsv.ptk_[v].e[i].x[0] = pk_dice ? gr_salt[v][i] : 0;
+        for (int i = 0; i < PT_PADS; i++) dsv.ptk_[v].e[i].x[0] = pk_dice ? mt_salt[v][i] : 0;
     }
 }
 static SMALL void drums_pack(void)
@@ -331,7 +332,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     dr_swing = LIM(dsv.swing);
     for (int i = 0; i < NBU; i++) bl_unpack(&bul[i], &dsv.bul[i]);
     memset(ptkv, 0, sizeof ptkv);
-    for (int v = 0; v < NVER; v++) { memcpy(ptkv[v].e, dsv.ptk_[v].e, sizeof dsv.ptk_[v].e); ptkv[v].bars = dsv.ptk_[v].bars; memcpy(ptkv[v].x, dsv.ptk_[v].x, 3); for (int i = 0; i < PT_PADS; i++) gr_salt[v][i] = ptkv[v].e[i].x[0]; }
+    for (int v = 0; v < NVER; v++) { memcpy(ptkv[v].e, dsv.ptk_[v].e, sizeof dsv.ptk_[v].e); ptkv[v].bars = dsv.ptk_[v].bars; memcpy(ptkv[v].x, dsv.ptk_[v].x, 3); for (int i = 0; i < PT_PADS; i++) mt_salt[v][i] = ptkv[v].e[i].x[0]; }
     memcpy(btkv, dsv.btk_, sizeof btkv); memcpy(vset, dsv.vset, sizeof vset);
     eng_steps = dsv.steps & 13u; pad_free = dsv.steps >> 4 & 1u; brk_snap = (uint8_t)((dsv.steps >> 5 & 3u) ^ 1u); if (brk_snap > 2) brk_snap = 1;
     for (uint32_t i = 0; i < NSHOTS; i++) for (int k = 0; k < NSP; k++) smpp[i][k] = LIM(dsv.smpp[i][k]);
@@ -594,10 +595,10 @@ static SMALL void new_project(void)
     st.bpm = 0.0f; st.space = scene[0].space;
     acc = 0;
     scene_enter(1, 1);
-    shape_reset(); shape[SH_SCAT] = 35; shape[SH_MUT] = 25; memset(gr_salt, 0, sizeof gr_salt);
+    shape_reset(); shape[SH_SCAT] = 35; shape[SH_MUT] = 25; memset(mt_salt, 0, sizeof mt_salt);
     for (int i = 0; i < NT; i++) {           /* and nothing on any channel */
         for (int k = 0; k < NEQ; k++) eq_v[i][k] = 50;
-        for (int k = 0; k < NAM; k++) fx_am[i][k] = k != AM_REVERB || i == T_BASS ? 0 : i == T_DRUM ? 8 : 50;
+        for (int k = 0; k < NAM; k++) fx_am[i][k] = k == AM_DELAY && i == T_PAD ? 35 : k != AM_REVERB || i == T_BASS ? 0 : i == T_DRUM ? 8 : 50;
     }
     fx_init();
     ui.page = ui.home;
@@ -686,7 +687,7 @@ static const knob_t EK[3][2][4] = {          /* the knobs, and with SEL; no valu
     {{{"LEVEL", &st.brk_vol}, {"FILTER", &st.djf[T_BREAK]}, {"CHAOS", &st.vary}, {"BPM", 0}},
      {{"DRIVE", &fx_am[T_BREAK][AM_DRIVE]}, {"REVERB", &fx_am[T_BREAK][AM_REVERB]}, {"DELAY", &fx_am[T_BREAK][AM_DELAY]}, {"CHORUS", &fx_am[T_BREAK][AM_CHORUS]}}},
     {{{"LEVEL", &st.pad_vol}, {"SCATTER", &shape[SH_SCAT]}, {"MUTATE", &shape[SH_MUT]}, {"BPM", 0}},
-     {{"SIZE", &shape[SH_SIZE]}, {"DENSITY", &shape[SH_DENS]}, {"REVERB", &fx_am[T_PAD][AM_REVERB]}, {"DELAY", &fx_am[T_PAD][AM_DELAY]}}},
+     {{"DECAY", &shape[SH_DEC]}, {"BITE", &shape[SH_BITE]}, {"REVERB", &fx_am[T_PAD][AM_REVERB]}, {"DELAY", &fx_am[T_PAD][AM_DELAY]}}},
     {{{"LEVEL", &bass_vol}, {"CUTOFF", &bs_p[BP_CUT]}, {"RESO", &bs_p[BP_RES]}, {"BPM", 0}},
      {{"ENVEL", &bs_p[BP_ENV]}, {"DECAY", &bs_p[BP_DEC]}, {"DRIVE", &fx_am[T_BASS][AM_DRIVE]}, {"REVERB", &fx_am[T_BASS][AM_REVERB]}}}};
 static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
@@ -698,7 +699,7 @@ static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
      {{"WOBBLE", &lfm[MB_BASS][LF_WOB]}, {"TREMOLO", &lfm[MB_BASS][LF_TREM]}, {"RATE", &lfm[MB_BASS][LF_RATE]}, {"SWEEP", &lfm[MB_BASS][LF_SWEEP]}}},
     {{{"ATTACK", &edr[ED_ATT]}, {"DECAY", &edr[ED_DEC]}, {"TUNE", &edr[ED_TUNE]}, {"PUNCH", &edr[ED_PUNCH]}},
      {{"WOBBLE", &lfm[MB_DRUM][LF_WOB]}, {"TREMOLO", &lfm[MB_DRUM][LF_TREM]}, {"RATE", &lfm[MB_DRUM][LF_RATE]}, {"SWEEP", &lfm[MB_DRUM][LF_SWEEP]}}}};
-static const char *const EN[NENG] = {"LOOPS", "GRAIN", "BASS", "DRUMS"};
+static const char *const EN[NENG] = {"LOOPS", "SYNTH", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
     {"SLICE", "LENGTH", "REVERSE", "ROLL"}, {"DEGREE", "LENGTH", "COLOUR", "#/b"}, {"NOTE", "LENGTH", "ACC/SLIDE", "OCTAVE"}, {"ACCENT", "", "", "ROLL"}};
@@ -900,7 +901,7 @@ static void ver_copy(int e, int to)          /* the one in hand onto another */
     char t[8] = {(char)('A' + from), '>', (char)('A' + to), 0};
     if (from == to) return;
     if (e == E_BREAK) btkv[to] = btkv[from];
-    else if (e == E_PAD) { ptkv[to] = ptkv[from]; for (int i = 0; i < PT_EV; i++) gr_salt[to][i] = gr_salt[from][i]; }
+    else if (e == E_PAD) { ptkv[to] = ptkv[from]; for (int i = 0; i < PT_EV; i++) mt_salt[to][i] = mt_salt[from][i]; }
     else if (e == E_DRUM) {
         uint8_t x = vdr[to];
         for (int i = NDPAT - 1; i >= 0 && ver_shared(vdr, to, x); i--) x = (uint8_t)i;       /* a pattern no other version has */
@@ -957,7 +958,7 @@ static void seq_keys(uint32_t down)          /* white: a row of A B C D an engin
         else { VS(e).tr = 0; VS(e).rate = 0; app_say(EN[e], "RESET"); }
     }
 }
-static const char *const MSN[NMS] = {"CLOCK", "PLAY/STOP", "OFFSET", "NOTES", "LOOPS", "GRAIN", "BASS", "DRUMS"};
+static const char *const MSN[NMS] = {"CLOCK", "PLAY/STOP", "OFFSET", "NOTES", "LOOPS", "SYNTH", "BASS", "DRUMS"};
 static void midi_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t d4)
 {
     const int32_t d[4] = {d1, d2, d3, d4};
@@ -1196,7 +1197,7 @@ static SMALL void input_run(void)
     } else if (oct) {
         st.oct = (int8_t)clamp(st.oct + oct, -1, 1);
         cur_chord = -1;                                  /* what is sounding moves too */
-        app_say("GRAIN OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
+        app_say("SYNTH OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
     }
     if (down & 1u << B_REC) {                /* REC: the loop on / off. SEL + REC: on an engine its steps go, elsewhere the loop's length, 2 / 4 / 8 / 16 bars */
         if (sel && (eng >= 0 || ui.page == PG_SEQ)) {
@@ -1723,8 +1724,8 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
     else if (!strncmp(what, "preset_", 7)) { st.pad = (uint8_t)atoi(what + 7); cur_chord = -1; shape_reset(); *got = 1; }
     else if (!strcmp(what, "scatter")) *got = shape[SH_SCAT]; else if (!strcmp(what, "mutate")) *got = shape[SH_MUT];
     else if (!strcmp(what, "still")) { shape[SH_MUT] = 0; *got = 1; } else if (!strcmp(what, "tame")) { shape[SH_SCAT] = 0; *got = 1; }
-    else if (!strcmp(what, "salts")) { *got = 0; for (int v = 0; v < NVER; v++) for (int i = 0; i < PT_EV; i++) *got += gr_salt[v][i]; }
-    else if (!strcmp(what, "grains")) *got = nact;
+    else if (!strcmp(what, "salts")) { *got = 0; for (int v = 0; v < NVER; v++) for (int i = 0; i < PT_EV; i++) *got += mt_salt[v][i]; }
+    else if (!strcmp(what, "hits")) *got = nact + ac.on;
     else if (!strncmp(what, "solo_", 5)) { lv_mute = (uint8_t)(0xFu & ~(1u << (what[5] - '0'))); *got = 1; }
     else if (!strcmp(what, "brk_whole")) *got = brk_whole();
     else if (!strncmp(what, "pj_name", 7)) *got = pj_name[what[7] - '1'];

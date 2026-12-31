@@ -28,10 +28,6 @@ def encode(x):
         out[i >> 1] |= code << (4 * (i & 1))
     return out
 
-# what the grains are cut from: name, file, the note it was made on (MIDI), 0 none
-TEXTURES = [("HUM", "hum", 48), ("IRON", "iron", 48), ("CHOIR", "choir", 48), ("GLASS", "glass", 60), ("GROWL", "growl", 36),
-            ("STATIC", "static", 0), ("MACHINE", "machine", 0), ("GEIGER", "geiger", 0)]
-TEX_BLOCK = 64                                      # samples between the places a grain can begin at
 # loops: name, file, length in sixteenths
 BREAKS = [("COBALT", "loops/cobalt_132.wav", 16), ("CESIUM", "loops/cesium_134.wav", 16), ("RADON", "loops/radon_138.wav", 16),
           ("THORIUM", "loops/thorium_145.wav", 32), ("POLONIUM", "loops/polonium_128.wav", 16), ("PLUTONIUM", "loops/plutonium_145.wav", 32)]
@@ -75,30 +71,6 @@ for i in range(441):
     cym[len(cym) - 1 - i] = cym[len(cym) - 1 - i] * i // 441
 d = encode(cym); total += len(d); out.append(table("smp_cymbal", d))
 out.append("#define CYMBAL_LEN %du\n" % len(cym))
-# the textures: seamless, so the encoder goes round twice and the second pass is kept, with the decoder's state every TEX_BLOCK samples: a grain
-# starts at any of them and reads on from there
-def encode_from(x, pred, idx):
-    out, heads = bytearray((len(x) + 1) // 2), bytearray()
-    for i, v in enumerate(x):
-        if i % TEX_BLOCK == 0: heads += bytes((pred & 255, pred >> 8 & 255, idx))
-        step = STEP[idx]; d = v - pred; code = 0
-        if d < 0: code, d = 8, -d
-        q = min(7, d * 4 // step); code |= q
-        diff = (step >> 3) + (step if q & 4 else 0) + (step >> 1 if q & 2 else 0) + (step >> 2 if q & 1 else 0)
-        pred = max(-32768, min(32767, pred - diff if code & 8 else pred + diff))
-        idx = max(0, min(88, idx + IDX[q]))
-        out[i >> 1] |= code << (4 * (i & 1))
-    return out, heads, pred, idx
-
-n = 0
-for name, f, note in TEXTURES:
-    x = load(ROOT / "textures" / (f + ".wav"), sr=11025); n = len(x) // TEX_BLOCK * TEX_BLOCK; x = x[:n]
-    _, _, p, i = encode_from(x, 0, 0)
-    d, h, _, _ = encode_from(x, p, i); total += len(d) + len(h)
-    out.append(table("tex_d_" + f, d) + table("tex_h_" + f, h))
-out.append("#define TEX_LEN %du\n#define TEX_BLOCK %du\n#define NTEX %d\n" % (n, TEX_BLOCK, len(TEXTURES)))
-out.append("static const struct { const char *name; const uint8_t *d, *h; uint8_t note; } TEX[NTEX] = {%s};\n"
-           % ",".join('{"%s",tex_d_%s,tex_h_%s,%d}' % (n_, f, f, k) for n_, f, k in TEXTURES))
 # the drums' samples (samples/drums): mono 22050 Hz WAVs, as they are
 import wave
 for f in sorted((ROOT / "drums").glob("*.wav")):
