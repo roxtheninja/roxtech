@@ -1,5 +1,5 @@
-"""app/letters.h: 2 bits a pixel. The titles, the values and the name in IBM Plex Sans Condensed Bold, the small text in Share Tech Mono (both OFL 1.1), and the flask that is the sign.
-usage: gen_letters.py SHARETECHMONO.woff2 PLEX-BOLD.woff2 OUT.h [app/loader/ldr_screen.c] (needs Pillow, fonttools, brotli)"""
+"""app/letters.h: 2 bits a pixel. The titles, the values and the name in Chakra Petch Bold, the small text in its Medium (OFL 1.1), both a little narrower (narrow.py), and the flask that is the sign.
+usage: gen_letters.py MEDIUM.ttf BOLD.ttf OUT.h [app/loader/ldr_screen.c] (needs Pillow, fonttools, brotli)"""
 import io, sys, warnings
 warnings.simplefilter("ignore")
 from fontTools.ttLib import TTFont
@@ -21,12 +21,12 @@ def face(o, tag, data, cap, up, chars, gap):
         if w:
             im = Image.new("L", (w, H), 0); ImageDraw.Draw(im).text((-l, up - top), c, font=ft, fill=255); p = pack(im, .75 if tag == "XF" else 1.0)
         else: p = []
-        G.append((len(D), w, max(1, round(ft.getlength(c))) + gap, l)); D += p
+        G.append((len(D), w, max(4 if c == " " else 1, round(ft.getlength(c))) + gap, l)); D += p
     o += [f"#define {tag}_H {H}", f"#define {tag}_UP {up}", 'static const char %s_CH[] = "%s";' % (tag, chars.replace('"', '\\"')),
           "static const glyph2_t %s_G[%d] = {%s};" % (tag, len(G), ",".join("{%d,%d,%d,%d}" % g for g in G)), "static const uint8_t %s_D[%d] = {%s};" % (tag, len(D), ",".join(map(str, D)))]
     print(tag, "H", H, len(D), "B")
 small, bold = [load(p) for p in sys.argv[1:3]]
-o = ["/* made by sketch/gen_letters.py: IBM Plex Sans Condensed (Copyright 2017 IBM Corp. with Reserved Font Name \"Plex\") and Share Tech Mono (Copyright 2012 Carrois Type Design, Ralph du Carrois), SIL Open Font",
+o = ["/* made by sketch/gen_letters.py: Chakra Petch, a little narrower (Copyright 2018 The Chakra Petch Project Authors, https://github.com/m4rc1e/Chakra-Petch.git), SIL Open Font",
      " * License 1.1 (samples/CREDITS.md), as dots: 2 bits a pixel, a glyph after another, row by row. */",
      "typedef struct { uint16_t at; uint8_t w, adv; int8_t l; } glyph2_t;"]
 UP = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

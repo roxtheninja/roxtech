@@ -188,7 +188,7 @@ static void beaker(int32_t x, int32_t y, int32_t d, int32_t v)      /* v 0..1000
     box(x0 - 4, y, w + 6, 2, ICE); box(x0 - 3, y + 2, 3, 1, SOFT);      /* its lip */
 }
 
-/* ---- the lettering: FONT_S, the titles, IBM Plex Sans Condensed; FONT_XS, the rest, Share Tech Mono. Four shades over whatever is under them ---- */
+/* ---- the lettering: FONT_S, the titles, Chakra Petch Bold; FONT_XS, the rest, its Medium. Four shades over whatever is under them ---- */
 static uint8_t gl_ix[2][96];
 static void gl_index(void)
 {

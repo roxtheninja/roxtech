@@ -163,13 +163,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     ck_block();
     static float pl, pr;
     static uint32_t half;
-    float g = (float)master_q12 / 4096.0f * 16000000.0f;
+    const float full = (float)master_q12 / 4096.0f * 16000000.0f, low = full > 9600000.0f ? 9600000.0f : full;      /* low: with MASTER high and only lows left (LOWPASS, TAPE STOP), a step down, so that they are not bent */
+    static float g;
     const uint32_t t0 = plat_ticks24();
     for (uint32_t i = 0; i < n; i++) {
         float l = pl, r = pr;
         if ((half ^= 1u)) {                    /* one sample computed out of two: interpolated */
             float nl, nr;
             engine_frame(&nl, &nr);
+            g += (full + (low - full) * fx_dull - g) * 0.01f;
             nl = top(nl * g); nr = top(nr * g);
             l = (pl + nl) * 0.5f; r = (pr + nr) * 0.5f;
             pl = nl; pr = nr;

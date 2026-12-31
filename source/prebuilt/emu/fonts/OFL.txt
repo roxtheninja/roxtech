@@ -1,5 +1,4 @@
-Plex: IBM Plex Sans Condensed (plex.woff2, plex-bold.woff2), Copyright 2017 IBM Corp. with Reserved Font Name "Plex"
-Lab: Share Tech Mono (mono.woff2), Copyright 2012 Carrois Type Design, Ralph du Carrois, with Reserved Font Name "Share"
+Chakra: Chakra Petch, a little narrower (chakra.woff2, chakra-bold.woff2), Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

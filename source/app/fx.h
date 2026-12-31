@@ -49,6 +49,7 @@ static struct { float g8, g16, gp, sw, pha, dpha; } fxt = {.g8 = 1.0f, .g16 = 1.
 static float flush(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
 static void wrap1(float *p, float d) { *p += d; if (*p >= 1.0f) *p -= 1.0f; }
 
+static float fx_dull;                        /* 0 .. 1: how many of the tracks have lost their highs to LOWPASS, TAPE STOP or SWEEP. What the output adds of its own would be heard then */
 static uint8_t fx_idle[NT];                  /* a track with nothing on it; looked at with the ramps */
 static void fx_ramp(void)
 {
@@ -57,6 +58,7 @@ static void fx_ramp(void)
     static float ph;                         /* the phaser's slow turn, a line from one look to the next */
     wrap1(&ph, 32.0f * 0.35f / SR);
     fxt.dpha = (0.55f + 0.38f * fm_sin_turns(ph) - fxt.pha) * (1.0f / 32.0f);
+    float dull = 0.0f;
     for (int i = 0; i < NT; i++) {
         uint32_t m = fx_mask[i] | (i == T_BREAK ? brk_fx : 0u);
         if (guard >= 3) m &= ~(FB(FX_PHASER) | FB(FX_SWEEP));      /* the guard's last steps: the dearest go, fading, before the sound can break */
@@ -116,7 +118,10 @@ static void fx_ramp(void)
         }
         fx_plan[i] = (uint16_t)f;
         fx_idle[i] = !f;
+        const float a = g[FX_LOWPASS] > g[FX_TAPESTOP] ? g[FX_LOWPASS] : g[FX_TAPESTOP], b = 0.7f * g[FX_SWEEP];
+        dull += a > b ? a : b;
     }
+    fx_dull += (dull * (1.0f / (float)NT) - fx_dull) * (dull > 0.0f ? 0.1f : 0.01f);
 }
 
 /* once a sample, before the tracks: the gates open on the first half, PUMP ducks on every beat and comes back, SWEEP closes and opens over a bar */
@@ -179,7 +184,8 @@ static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
     if (f & FP_STOP) {                       /* the tape slows down and stops in 0.7 s */
         s->vel = fx_lim(s->vel - 1.0f / (0.7f * SR), 0.0f, 1.0f);
         s->lag = fx_lim(s->lag + 1.0f - s->vel, 0.0f, (float)RB_MAX);
-        const float y = rb_read(i, s->lag + 2.0f) * fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
+        const float y = rb_read(i, s->lag + 2.0f - (float)s->half) *      /* (the record grows every other sample: in between, half a step on) */
+                        fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
         x[0] += g[FX_TAPESTOP] * (y - x[0]); x[1] += g[FX_TAPESTOP] * (y - x[1]);
     } else {
         s->lag = 0.0f; s->vel = 1.0f;

@@ -17,9 +17,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
-@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url(fonts/plex.woff2) format("woff2"); }
-@font-face { font-family: Plex; font-weight: 700; font-display: swap; src: url(fonts/plex-bold.woff2) format("woff2"); }
-@font-face { font-family: Lab; font-display: swap; src: url(fonts/mono.woff2) format("woff2"); }
+@font-face { font-family: Chakra; font-weight: 400; font-display: swap; src: url(fonts/chakra.woff2) format("woff2"); }
+@font-face { font-family: Chakra; font-weight: 700; font-display: swap; src: url(fonts/chakra-bold.woff2) format("woff2"); }
 :root { --ground: #040805; --ink: #e9f5e7; --muted: #94ab95; --rule: #1b2c1e; --card: #0a120c; --hi: #39ff14; --bad: #ff9a8a;
         --panel-lit: #39ff14; --panel-lit-ink: #042000; --panel-lit-white: #39ff14; --panel-lit-black: #39ff14;
         --panel-dim: #1c5a14; --panel-dim-white: #9fdc92; --panel-dim-black: #2f8a22; color-scheme: dark; }
@@ -27,16 +26,16 @@
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
-body { margin: 0; color: var(--ink); font: 400 16px/1.5 Plex, "Helvetica Neue", Arial, sans-serif; min-height: 100dvh;
+body { margin: 0; color: var(--ink); font: 400 16px/1.5 Chakra, "Helvetica Neue", Arial, sans-serif; min-height: 100dvh;
        background: radial-gradient(60rem 34rem at 50% 14rem, rgba(57, 255, 20, .13), transparent 70%),
                    linear-gradient(rgba(57, 255, 20, .035) 1px, transparent 1px) 0 0 / 32px 32px,
                    linear-gradient(90deg, rgba(57, 255, 20, .035) 1px, transparent 1px) 0 0 / 32px 32px, var(--ground); }
 a { color: var(--ink); }
 .wrap { max-width: 1160px; margin: 0 auto; padding-inline: 20px; }
 .top { display: flex; align-items: center; gap: 12px 24px; padding-block: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 1.5rem/1 Plex, sans-serif; letter-spacing: .02em; }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 1.5rem/1 Chakra, sans-serif; letter-spacing: .02em; }
 .brand svg { width: 28px; height: 28px; }
-.top p { margin: 0; color: var(--muted); font: 400 .9rem/1.2 Lab, monospace; }
+.top p { margin: 0; color: var(--muted); font: 400 .9rem/1.2 Chakra, sans-serif; }
 .top nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .top nav a { text-decoration: none; padding: 9px 14px; border-radius: 8px; }
 .top nav a:hover { background: var(--card); }
@@ -62,10 +61,10 @@ a { color: var(--ink); }
 #panel .knobface { fill: url(#g-knob); stroke: #4b5b50; }
 #panel .keyface.white { fill: url(#g-key); }
 #panel .keyface.black { fill: #56625a; }
-#panel .btn { font-family: Plex, "Arial Narrow", Arial, sans-serif; font-weight: 700; }
-#panel .num { font: 400 13px Lab, monospace; fill: #4a574d; text-anchor: middle; }
+#panel .btn { font-family: Chakra, "Arial Narrow", Arial, sans-serif; font-weight: 700; }
+#panel .num { font: 400 13px Chakra, sans-serif; fill: #4a574d; text-anchor: middle; }
 #panel .num.b { fill: #c9d6cb; }
-#panel .let { font: 700 15px Plex, sans-serif; fill: #17201a; text-anchor: middle; }
+#panel .let { font: 700 15px Chakra, sans-serif; fill: #17201a; text-anchor: middle; }
 #panel .let.b { fill: #fff; }
 #panel .lit .num, #panel .lit .let { fill: #042000; }
 .noletters #panel .let { display: none; }
@@ -78,7 +77,7 @@ a { color: var(--ink); }
 #panel .latched .btnface, #panel .latched .keyface { stroke: #fff; stroke-width: 4; stroke-dasharray: 7 4; }
 .dim .btnface, .dim .keyface { opacity: var(--dimop, 1); }   /* the dim lights at the app's brightness (APP_DIM_LEVELS, plat_dim_ns): the frames' dimOp */
 .start { position: absolute; inset: 0; display: grid; place-items: end center; padding-bottom: 13%; background: linear-gradient(transparent 40%, rgba(2, 6, 3, .8) 62%); border-radius: 4.4% / 6.9%; }
-.start button { font: 700 1.35rem/1 Plex, sans-serif; padding: 1em 2em; border-radius: 12px; border: 0; background: var(--hi); color: #042000; cursor: pointer; }
+.start button { font: 700 1.35rem/1 Chakra, sans-serif; padding: 1em 2em; border-radius: 12px; border: 0; background: var(--hi); color: #042000; cursor: pointer; }
 .start button:hover { background: #8dff75; }
 .start button:disabled { opacity: .7; cursor: progress; }
 .turn { display: none; margin: 0 0 12px; color: var(--muted); }
@@ -88,7 +87,7 @@ a { color: var(--ink); }
 .bar button[aria-pressed="true"] { background: var(--ink); color: #0a120c; }
 .bar input, .more input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--hi); }
 #status { color: var(--muted); margin-right: auto; }
-.bar .cpu { color: var(--muted); font: 400 .9rem Lab, monospace; font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
+.bar .cpu { color: var(--muted); font: 400 .9rem Chakra, sans-serif; font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
 #alert { color: var(--bad); font-weight: 700; flex-basis: 100%; order: 9; }
 #alert:empty { display: none; }
 .more { position: relative; }
@@ -106,21 +105,21 @@ a { color: var(--ink); }
 #said { margin: 6px 0; overflow-wrap: anywhere; }
 #said:empty { display: none; }
 .first { padding-block: 56px 0; }
-.first h2, .about h2 { font: 700 1.6rem/1.15 Plex, sans-serif; margin: 0 0 4px; text-wrap: balance; }
+.first h2, .about h2 { font: 700 1.6rem/1.15 Chakra, sans-serif; margin: 0 0 4px; text-wrap: balance; }
 .first > p { margin: 0 0 20px; color: var(--muted); }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 12px; }
 .steps button { width: 100%; height: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-content: start; }
 .steps button:hover { border-color: #4c7a4c; }
 .steps button[aria-pressed="true"] { border-color: var(--hi); background: #0d1c10; }
-.steps b { font: 700 1.1rem/1.3 Plex, sans-serif; }
+.steps b { font: 700 1.1rem/1.3 Chakra, sans-serif; }
 .steps span { grid-column: 1 / -1; color: #b7c9b7; }
-.steps i { font: 400 .9rem/1.6 Lab, monospace; color: var(--hi); }
+.steps i { font: 400 .9rem/1.6 Chakra, sans-serif; color: var(--hi); }
 .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 32px 48px; padding-block: 56px 0; }
 .about p { margin: 0 0 10px; color: #b7c9b7; max-width: 60ch; }
 .about dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
 .about dt { white-space: nowrap; }
 .about dd { margin: 0; color: #b7c9b7; }
-kbd { font: 400 .9em Lab, monospace; background: #111d14; border: 1px solid #35563a; border-radius: 5px; padding: 1px 6px; }
+kbd { font: 400 .9em Chakra, sans-serif; background: #111d14; border: 1px solid #35563a; border-radius: 5px; padding: 1px 6px; }
 .foot { margin-top: 56px; padding-block: 20px 32px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
 .foot a { color: inherit; }
 /* full screen, and a phone on its side: the device and nothing else */

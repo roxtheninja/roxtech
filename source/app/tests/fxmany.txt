@@ -37,3 +37,9 @@ fxs 18df 3f
 wait 2500
 expect tails_ok 1
 expect mix_ok 1
+fxs 1 3f
+wait 2500
+expect mix_ok 1
+fxs 8000 3f
+wait 400
+expect mix_ok 1

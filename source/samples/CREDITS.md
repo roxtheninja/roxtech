@@ -25,8 +25,8 @@ The files themselves are published with ROXTECH under GPL-3.0-only.
 
 ## Lettering
 
-`app/letters.h` and `app/loader/ldr_screen.c`: IBM Plex Sans Condensed, Copyright 2017 IBM Corp. with Reserved Font Name "Plex", and Share Tech Mono, Copyright 2012 Carrois Type
-Design, Ralph du Carrois, with Reserved Font Name "Share", SIL Open Font License 1.1 (https://openfontlicense.org), drawn by `sketch/gen_letters.py`. The manual uses them too.
+`app/letters.h`, `app/loader/ldr_screen.c`, the emulator's page and the manual: Chakra Petch, Copyright 2018 The Chakra Petch Project Authors
+(https://github.com/m4rc1e/Chakra-Petch.git), SIL Open Font License 1.1 (https://openfontlicense.org), made a little narrower by `sketch/narrow.py` and drawn by `sketch/gen_letters.py`.
 
 ## The MIT licence of Plaits
 
