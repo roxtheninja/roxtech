@@ -3,7 +3,7 @@
  * The layout follows Nightporter's FX menu. Inserts in series on each target; reverb and delay are sends.
  * With everything off the sound goes through unchanged. */
 
-enum { T_BREAK, T_PAD, T_BASS, T_SHOT, T_DRUM, NT };   /* SHOT: the black keys' effects and voices */
+enum { T_BREAK, T_PAD, T_BASS, T_SHOT, T_DRUM, T_LAY, NT };   /* SHOT: the black keys' effects and voices */
 #define NTS 4                                  /* the channels MemCard's own save has: the drums are in ours */
 enum { FX_CHORUS, FX_FLANGER, FX_PHASER, FX_DRIVE, FX_CRUSH, FX_REVERB, FX_DELAY, FX_LOWPASS, FX_HIPASS,
        FX_GATE8, FX_GATE16, FX_PUMP, FX_TREMOLO, FX_AUTOPAN, FX_VIBRATO, FX_WAH, FX_SWEEP, FX_FREEZE, FX_CYMBAL,
@@ -19,7 +19,7 @@ static const uint8_t FXK[NFK] = {FX_LOWPASS, FX_HIPASS, FX_SWEEP, FX_PHASER, FX_
 enum { AM_CHORUS, AM_REVERB, AM_DELAY, AM_DRIVE, NAM };
 
 static volatile uint32_t fx_mask[NT];
-static volatile uint8_t fx_am[NT][NAM] = {{0, 50, 0, 0}, {0, 50, 0, 0}, {0, 0, 0, 0}, {0, 50, 0, 0}, {0, 8, 0, 0}};   /* reverb 50 = the normal send */
+static volatile uint8_t fx_am[NT][NAM] = {{0, 50, 0, 0}, {0, 50, 0, 0}, {0, 0, 0, 0}, {0, 50, 0, 0}, {0, 8, 0, 0}, {0, 0, 0, 0}};   /* reverb 50 = the normal send */
 static float fxg[NT][NFX];                  /* each effect fades in and out (no clicks) */
 static float fx_rv[NT] = {1.0f, 1.0f, 0.0f, 1.0f}, fx_dl[NT], fx_dr[NT];
 static float fx_act[NT];                         /* what fx_process needs to know to stand aside */
@@ -28,13 +28,13 @@ static float fx_act[NT];                         /* what fx_process needs to kno
 #define FL_N 256                            /* flanger */
 #define RB_N 4096                           /* rolls, reverse, tape stop: 0.37 s at 11025 Hz */
 #define RB_MAX (2 * RB_N - 4)               /* the same, in 22050 Hz samples */
-/* the pool holds three targets' buffers; the other two live in ordinary RAM */
-static int16_t ch_a[3][CH_N] PLAT_POOL, ch_b[2][CH_N];
-static float fl_a[3][FL_N] PLAT_POOL, fl_b[2][FL_N];
-static int16_t rb_a[3][RB_N] PLAT_POOL, rb_b[2][RB_N];
-static int16_t *const fx_ch[NT] = {ch_a[0], ch_a[1], ch_b[0], ch_b[1], ch_a[2]};
-static float *const fx_fl[NT] = {fl_a[0], fl_a[1], fl_b[0], fl_b[1], fl_a[2]};
-static int16_t *const fx_rb[NT] = {rb_a[0], rb_a[1], rb_b[0], rb_b[1], rb_a[2]};
+/* the pool holds four targets' buffers; the other two live in ordinary RAM */
+static int16_t ch_a[4][CH_N] PLAT_POOL, ch_b[2][CH_N];
+static float fl_a[4][FL_N] PLAT_POOL, fl_b[2][FL_N];
+static int16_t rb_a[4][RB_N] PLAT_POOL, rb_b[2][RB_N];
+static int16_t *const fx_ch[NT] = {ch_a[0], ch_a[1], ch_b[0], ch_b[1], ch_a[2], ch_a[3]};
+static float *const fx_fl[NT] = {fl_a[0], fl_a[1], fl_b[0], fl_b[1], fl_a[2], fl_a[3]};
+static int16_t *const fx_rb[NT] = {rb_a[0], rb_a[1], rb_b[0], rb_b[1], rb_a[2], rb_a[3]};
 
 typedef struct {
     float ap[2][4], lp[2], lp2[2], hp[2], hp2[2], hold[2], svl[2], svb[2], sw[2], sw2[2], ra[2], ra2[2];

@@ -21,6 +21,7 @@ static struct {
     uint32_t rp, rq, d[4], dq[4], pp, pq, pm, pmq, seen, rs;
     float di[2], ddi[2], n1, lp, b1l, b2l, b1r, b2r, f, df, q, dirt, mk;
     float pl[NLY], pr[NLY], rv[NLY], ec[NLY];    /* where each stands, and what it sends to the reverb and the echo */
+    float wet, arv, aec;                         /* how much of the channel's effects is on; what the four send, on the whole */
     uint8_t on, busy;
 } ly = {.seen = ~0u, .rs = 0x1986u, .q = 0.55f, .dirt = 1.6f, .mk = 1.0f};
 static uint32_t ly_hash(uint32_t h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; return h ^ h >> 15; }
@@ -42,6 +43,15 @@ static void ly_look(float spb)
         ly.pl[i] += (to4[0] - ly.pl[i]) * 0.05f; ly.pr[i] += (to4[1] - ly.pr[i]) * 0.05f; ly.rv[i] += (to4[2] - ly.rv[i]) * 0.05f; ly.ec[i] += (to4[3] - ly.ec[i]) * 0.05f;
     }
     ly.on = (uint8_t)any;
+    {
+        float s = 1e-6f, rv = 0.0f, ec = 0.0f;
+        for (int i = 0; i < NLY; i++) { s += ly.lv[i]; rv += ly.lv[i] * ly.rv[i]; ec += ly.lv[i] * ly.ec[i]; }
+        ly.arv = rv / s; ly.aec = ec / s;
+        const int flat = st.djf[T_LAY] == 50 && eq_v[T_LAY][0] == 50 && eq_v[T_LAY][1] == 50 && eq_v[T_LAY][2] == 50;
+        const float to = flat ? fm_clampf(fx_act[T_LAY], 0.0f, 1.0f) : 1.0f;
+        ly.wet += (to - ly.wet) * 0.05f;
+        if (to == 0.0f && ly.wet < 0.001f) ly.wet = 0.0f;
+    }
     if (!any) { for (int i = 0; i < NLY; i++) ly.g[i] = ly.dg[i] = 0.0f; ly.seen = ~0u; return; }
     const uint32_t at = (uint32_t)(song >> 32);
     const int32_t root = 26 + (scale_note(0) - 26) % 12;

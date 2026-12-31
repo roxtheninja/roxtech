@@ -3,7 +3,7 @@ wait 2500
 expect bare 1
 # from LIVE: FX on all; SEL tapped: the levels
 tap FX
-expect fx_to 5
+expect fx_to 6
 tap FX
 tap SEL
 expect alt 1

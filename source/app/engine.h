@@ -338,6 +338,7 @@ static int ch_notes(int32_t key, int8_t *iv)
     return n;
 }
 
+#include "dirt.h"
 static uint8_t mt_salt[NVER][PT_EV];             /* which throw of the dice each sound of the takes is on: MUTATE changes it */
 #include "synth.h"
 static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dice)    /* degree | type << 8; < 0 = release; the second layer adds to the first.
@@ -845,16 +846,16 @@ static void cymbal_frame(float spb, float gain, float *l, float *r)
 /* ---- EQ (EDIT page): low, mid, high for the break and for the pads. 0..100, 50 = flat (the sound untouched),
  * 0 takes the band out, 100 = +12 dB ---- */
 enum { EQ_LOW, EQ_MID, EQ_HIGH, NEQ };
-static volatile uint8_t eq_v[NT][NEQ] = {{50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}};
+static volatile uint8_t eq_v[NT][NEQ] = {{50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}};
+static uint8_t eq_rest[NT], dj_rest[NT];         /* flat and settled: nothing to work out, and not called but every 16 samples (engine_frame) */
 static void eq_process(int i, float *l, float *r)
 {
-    static uint8_t rest[NT], seen[NT];       /* flat and settled: nothing to work out; looked at every 16 samples */
+    uint8_t *const rest = eq_rest;
     if (rest[i]) {
-        if (++seen[i] & 15u) return;
         if (eq_v[i][0] == 50 && eq_v[i][1] == 50 && eq_v[i][2] == 50) return;
         rest[i] = 0;
     }
-    static float g[NT][NEQ] = {{1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}}, lo[NT][2], up[NT][2];
+    static float g[NT][NEQ] = {{1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}}, lo[NT][2], up[NT][2];
     static uint8_t set[NT][NEQ], there[NT];  /* where the gains have arrived: nothing to glide until a knob moves */
     if (!there[i] || set[i][0] != eq_v[i][0] || set[i][1] != eq_v[i][1] || set[i][2] != eq_v[i][2]) {
     int near = 1;
@@ -924,9 +925,9 @@ static void loop_frame(void)
 /* DJ filter, one knob: 50 off, down to 0 closes a low-pass (150 Hz), up to 100 opens a high-pass (4 kHz) */
 static void dj_process(int i, float *l, float *r)
 {
-    static float z[NT][2][2], pos[NT] = {50.0f, 50.0f, 50.0f, 50.0f, 50.0f};
-    static uint8_t rest[NT], seen[NT];
-    if (rest[i]) { if ((++seen[i] & 15u) || st.djf[i] == 50) return; rest[i] = 0; }
+    static float z[NT][2][2], pos[NT] = {50.0f, 50.0f, 50.0f, 50.0f, 50.0f, 50.0f};
+    uint8_t *const rest = dj_rest;
+    if (rest[i]) { if (st.djf[i] == 50) return; rest[i] = 0; }
     pos[i] += ((float)st.djf[i] - pos[i]) * 0.003f;
     float p = pos[i];
     if (p > 49.5f && p < 50.5f) { z[i][0][0] = z[i][0][1] = z[i][1][0] = z[i][1][1] = 0.0f; if (st.djf[i] == 50) { pos[i] = 50.0f; rest[i] = 1; } return; }
@@ -1072,17 +1073,11 @@ static void engine_frame(float *outl, float *outr)
     }
     for (int c = 0; c < 2; c++) vres[c] = flush(vres[c] * 0.98f);
     pl += vres[0]; pr += vres[1];
-#ifndef GR_SAT
-#define GR_SAT 1
-#endif
-#if GR_SAT                                  /* a soft saturation: the odd harmonics a warm analogue stage adds, more on the loud chords */
-    {
-        float x = pl * 2.0f, y = pr * 2.0f;
-        x = fm_clampf(x, -3.0f, 3.0f); y = fm_clampf(y, -3.0f, 3.0f);
-        pl = x * (27.0f + x * x) / (27.0f + 9.0f * x * x) * 0.63f;
-        pr = y * (27.0f + y * y) / (27.0f + 9.0f * y * y) * 0.63f;
+    {                                        /* the saturation: at one level whatever is played, and DIRT how far into it */
+        static hot_t hot = {.g = 1.0f, .k = 1.0f, .mk = 1.0f};
+        hot_run(&hot, &pl, &pr, DT_SYNTH, 0.7f);
+        pl *= 0.8f; pr *= 0.8f;
     }
-#endif
     static float fl, fr, dl, dr;             /* dl, dr: above 50, COLOR also lifts the treble */
     float k = fm_clampf((0.08f + 0.0092f * (float)st.color) * p->tone * tone_mul, 0.02f, 1.0f);
     if (sweep > 0.0f) {                      /* SWEEP: closes and opens again over four bars */
@@ -1124,27 +1119,31 @@ static void engine_frame(float *outl, float *outr)
     fx_ramp();
     float bl = b, br = b, gl = dk + drl, gr = dk + drr;
     mod_run(MB_BREAK, &bl, &br); mod_run(MB_BASS, &ql, &qr); mod_run(MB_DRUM, &gl, &gr);
-    float *ch[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&gl, &gr}};
-    for (int i = 0; i < NT; i++) {
-        fx_process(i, ch[i][0], ch[i][1], t16, spb);
-        eq_process(i, ch[i][0], ch[i][1]);
-        dj_process(i, ch[i][0], ch[i][1]);
-    }
-
-    live_meter(LM_BREAK, bl); live_meter(LM_PAD, pl); live_meter(LM_BASS, ql); live_meter(LM_DRUM, gl); live_meter(LM_FX, sl);
-
-    static float dhz[2];                     /* what the drums send to the echo and the reverb: without the kick's lows */
-    dhz[0] = flush(dhz[0] + (gl - dhz[0]) * 0.06f); dhz[1] = flush(dhz[1] + (gr - dhz[1]) * 0.06f);
-    float dhl = gl - dhz[0], dhr = gr - dhz[1];
-    float *sd[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&dhl, &dhr}};
-
-    float lyr[5] = {0.0f};                   /* LAYERS: past the tracks, before the reverb and the kick's gap */
+    float lyr[5] = {0.0f};                   /* LAYERS: a track like the others, before the reverb and the kick's gap */
     {
         static uint32_t n;
         if (!(n++ & (LY_CTL - 1u))) ly_look(spb);
         if (ly.on) PLAT_FAR(ly_sum)(lyr);
-        live_meter(LM_LAY, lyr[0] * 2.0f);
     }
+    float *ch[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&gl, &gr}, {&lyr[0], &lyr[1]}};
+    for (int i = 0; i < NT; i++) {
+        fx_process(i, ch[i][0], ch[i][1], t16, spb);
+        const int look = !((slow + (uint32_t)i) & 15u);
+        if (look || !eq_rest[i]) eq_process(i, ch[i][0], ch[i][1]);
+        if (look || !dj_rest[i]) dj_process(i, ch[i][0], ch[i][1]);
+    }
+
+    live_meter(LM_BREAK, bl); live_meter(LM_PAD, pl); live_meter(LM_BASS, ql); live_meter(LM_DRUM, gl); live_meter(LM_FX, sl); live_meter(LM_LAY, lyr[0] * 2.0f);
+    if (ly.wet > 0.0f) {                     /* effects on them: the reverb and the echo get what comes out, not what went in */
+        const float dry = 1.0f - ly.wet, a = ly.wet * ly.arv, m = ly.wet * ly.aec * 0.5f;
+        lyr[2] = lyr[2] * dry + lyr[0] * a; lyr[3] = lyr[3] * dry + lyr[1] * a; lyr[4] = lyr[4] * dry + (lyr[0] + lyr[1]) * m;
+    }
+
+    static float dhz[2];                     /* what the drums send to the echo and the reverb: without the kick's lows */
+    dhz[0] = flush(dhz[0] + (gl - dhz[0]) * 0.06f); dhz[1] = flush(dhz[1] + (gr - dhz[1]) * 0.06f);
+    float dhl = gl - dhz[0], dhr = gr - dhz[1];
+    float *sd[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&dhl, &dhr}, {&lyr[0], &lyr[1]}};
+
 
     /* delay: dotted eighth */
     static float dlf;                        /* it glides to a new tempo, between two samples: a clock that breathes makes no ticks */
@@ -1180,7 +1179,7 @@ static void engine_frame(float *outl, float *outr)
     }
     float rl = 0.0f, rr = 0.0f;
     for (int i = 0; i < NT; i++) rl += *sd[i][0] * send[i], rr += *sd[i][1] * send[i];
-    rl += lyr[2]; rr += lyr[3];
+    { const float open = 1.0f - fxg[T_LAY][FX_FREEZE]; rl += lyr[2] * open; rr += lyr[3] * open; }
     float wet2[2];
     PLAT_FAR(reverb)(rl, rr, fb, damp, wet2);
     float wl = wet2[0], wr = wet2[1];

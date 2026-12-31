@@ -281,8 +281,9 @@ _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit
 /* the drums, in an object of their own: MemCard's save keeps its layout, and each loads without the other */
 #define DRUM_MAGIC 0x31445852u               /* "RXD1" */
 typedef struct { pev_t e[PT_PADS]; uint8_t bars, x[3]; } pks_t;
-static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol; } dsv;      /* lyp, lyvol: from 1.4.0; an older save stops before them */
+static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
 #define DSV_130 ((int)((offsetof(struct dsaved, lyp) + 3u) & ~3u))
+#define DSV_140 ((int)((offsetof(struct dsaved, dirt) + 3u) & ~3u))
 _Static_assert(sizeof dsv <= PLAT_STORE_MAX, "the drums' and sequences' save must fit one object");
 static uint8_t dsv_ok;
 static int same_text(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
@@ -306,6 +307,10 @@ static SMALL void drums_pack(void)
     for (int i = 0; i < NLY; i++) dsv.vset[V_BREAK][i].rate = ly_v[i];      /* a place LOOPS never used: 1.1.0 wrote 0 there, and its projects open without layers */
     for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) dsv.lyp[i][k] = ly_p[i][k];
     dsv.lyvol = ly_vol;
+    for (int i = 0; i < NDT; i++) dsv.dirt[i] = dirt[i];
+    for (int k = 0; k < NAM; k++) dsv.lam[k] = fx_am[T_LAY][k];
+    for (int k = 0; k < NEQ; k++) dsv.leq[k] = eq_v[T_LAY][k];
+    dsv.ldj = st.djf[T_LAY]; dsv.llat = ui.fx_lat[T_LAY];
     for (int i = 0; i < 4; i++) { dsv.ver[i] = ver_next[i]; dsv.vdr[i] = vdr[i]; dsv.vbs[i] = vbs[i]; }
     dsv.steps = (uint8_t)((eng_steps & 13u) | (uint32_t)pad_free << 4 | (uint32_t)(brk_snap ^ 1u) << 5);
     for (int i = 0; i < NLOOP; i++) dsv.ltr[i] = loop[i].tr;
@@ -323,7 +328,7 @@ static SMALL void drums_pack(void)
 }
 static void drums_load(int n)                /* what dsv holds, n bytes of it; nothing saved: the factory patterns stay */
 {
-    if ((n != (int)sizeof dsv && n != DSV_130) || dsv.magic != DRUM_MAGIC) return;
+    if ((n != (int)sizeof dsv && n != DSV_140 && n != DSV_130) || dsv.magic != DRUM_MAGIC) return;
     dsv_ok = 1;
     memcpy(dpat, dsv.pat, sizeof dpat);
     for (int i = 0; i < NDPAT; i++) for (int t = 0; t < NDR; t++) if (dpat[i][t].len < 1 || dpat[i][t].len > DR_STEPS) dpat[i][t].len = DR_STEPS;
@@ -339,7 +344,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     for (int v = 0; v < NVER; v++) { memcpy(ptkv[v].e, dsv.ptk_[v].e, sizeof dsv.ptk_[v].e); ptkv[v].bars = dsv.ptk_[v].bars; memcpy(ptkv[v].x, dsv.ptk_[v].x, 3); for (int i = 0; i < PT_PADS; i++) mt_salt[v][i] = ptkv[v].e[i].x[0]; }
     memcpy(btkv, dsv.btk_, sizeof btkv); memcpy(vset, dsv.vset, sizeof vset);
     for (int i = 0; i < NLY; i++) ly_v[i] = LIM(dsv.vset[V_BREAK][i].rate);
-    if (n == (int)sizeof dsv) { for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) ly_p[i][k] = LIM(dsv.lyp[i][k]); ly_vol = LIM(dsv.lyvol); }
+    if (n >= DSV_140) { for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) ly_p[i][k] = LIM(dsv.lyp[i][k]); ly_vol = LIM(dsv.lyvol); }
     eng_steps = dsv.steps & 13u; pad_free = dsv.steps >> 4 & 1u; brk_snap = (uint8_t)((dsv.steps >> 5 & 3u) ^ 1u); if (brk_snap > 2) brk_snap = 1;
     for (uint32_t i = 0; i < NSHOTS; i++) for (int k = 0; k < NSP; k++) smpp[i][k] = LIM(dsv.smpp[i][k]);
     for (int i = 0; i < 4; i++) { ver[i] = ver_next[i] = dsv.ver[i] % NVER; vdr[i] = dsv.vdr[i] % NDPAT; vbs[i] = dsv.vbs[i] % NBASSX; }
@@ -351,7 +356,12 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     for (int k = 0; k < NAM; k++) fx_am[T_DRUM][k] = LIM(dsv.am[k]);
     for (int k = 0; k < NEQ; k++) eq_v[T_DRUM][k] = LIM(dsv.eq[k]);
     st.djf[T_DRUM] = LIM(dsv.djf); ui.fx_lat[T_DRUM] = dsv.lat;
-    for (int i = 0; i < NFK; i++) if (dsv.fxr[i] & 0x80u) ui.fx_rt[i] = dsv.fxr[i] & 31u;
+    const int all = n == (int)sizeof dsv;    /* an older one: nothing on the layers' channel, and the DIRT it had not */
+    for (int i = 0; i < NDT; i++) dirt[i] = all ? LIM(dsv.dirt[i]) : DIRT_DEF;
+    for (int k = 0; k < NAM; k++) fx_am[T_LAY][k] = all ? LIM(dsv.lam[k]) : 0;
+    for (int k = 0; k < NEQ; k++) eq_v[T_LAY][k] = all ? LIM(dsv.leq[k]) : 50;
+    st.djf[T_LAY] = all ? LIM(dsv.ldj) : 50; ui.fx_lat[T_LAY] = all ? dsv.llat : 0u;
+    for (int i = 0; i < NFK; i++) if (dsv.fxr[i] & 0x80u) ui.fx_rt[i] = dsv.fxr[i] & 63u;
     fx_from();
     for (int v = 0; v < NVER; v++) {
         ptk_t *t = &ptkv[v]; btk_t *b = &btkv[v];
@@ -470,9 +480,9 @@ static void state_load(int n)                /* what sv holds, n bytes of it; no
 }
 
 /* ---- FX page: a white key an effect (a tap: on, off; held: while it is down), the black ones the tracks it goes to ---- */
-static const uint8_t FXT[NT] = {T_BREAK, T_PAD, T_BASS, T_DRUM, T_SHOT};      /* the black keys' order */
+static const uint8_t FXT[NT] = {T_BREAK, T_PAD, T_BASS, T_DRUM, T_SHOT, T_LAY};      /* the black keys' order */
 #define TB(x) (1u << (x))
-#define FX_EVERY (TB(T_BREAK) | TB(T_PAD) | TB(T_BASS) | TB(T_DRUM) | TB(T_SHOT))
+#define FX_EVERY (TB(T_BREAK) | TB(T_PAD) | TB(T_BASS) | TB(T_DRUM) | TB(T_SHOT) | TB(T_LAY))
 static void fx_send(void)
 {
     for (int i = 0; i < NT; i++) {
@@ -525,7 +535,7 @@ static SMALL void fx_keys(uint32_t keys)
         }
     }
     const uint16_t who = ui.fx_held ? ui.fx_held : (uint16_t)(1u << ui.fx_sel);
-    for (int j = 0; j <= NT; j++) {          /* the sixth: all of them, or none */
+    for (int j = 0; j <= NT; j++) {          /* the seventh: all of them, or none */
         if (!(down >> BK[j] & 1u)) continue;
         const uint8_t lead = ui.fx_rt[ui.fx_sel], m = j < NT ? (uint8_t)(1u << FXT[j]) : (uint8_t)FX_EVERY;
         const int set = (lead & m) != m;
@@ -565,6 +575,8 @@ static void page(uint8_t p)                  /* keys already down do not count a
         if (p == PG_EQ) ui.eq_to = h < 0 ? FX_ALL : TOF[h];
         if (from == PG_SMP && p == PG_FX) ui.fx_to = T_SHOT;
         if (from == PG_SMP && p == PG_EQ) ui.eq_to = T_SHOT;
+        if (from == PG_LAY && p == PG_FX) ui.fx_to = T_LAY;
+        if (from == PG_LAY && p == PG_EQ) ui.eq_to = T_LAY;
         if (p == PG_SEQ && h >= 0) ui.seq_to = (uint8_t)h;
         if (p == PG_LFO && h >= 0) ui.mod_to = (uint8_t)h;
     }
@@ -596,7 +608,7 @@ static SMALL void new_project(void)
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
     for (uint32_t i = 0; i < NALL; i++) bass_sel[i] = bass_pend[i] = 0;
     bass_vol = 70; bass_oct = 0;
-    ly_init();
+    ly_init(); dirt[0] = dirt[1] = DIRT_DEF;
     st.slice = -1; st.audition = -1; st.shot = -1;
     st.brk_vol = 80; st.pad_vol = 70; st.color = 70; st.motion = 30;
     st.bpm = 0.0f; st.space = scene[0].space;
@@ -605,7 +617,7 @@ static SMALL void new_project(void)
     shape_reset(); shape[SH_SCAT] = 35; shape[SH_MUT] = 25; memset(mt_salt, 0, sizeof mt_salt);
     for (int i = 0; i < NT; i++) {           /* and nothing on any channel */
         for (int k = 0; k < NEQ; k++) eq_v[i][k] = 50;
-        for (int k = 0; k < NAM; k++) fx_am[i][k] = k == AM_DELAY && i == T_PAD ? 35 : k != AM_REVERB || i == T_BASS ? 0 : i == T_DRUM ? 8 : 50;
+        for (int k = 0; k < NAM; k++) fx_am[i][k] = k == AM_DELAY && i == T_PAD ? 35 : k != AM_REVERB || i == T_BASS || i == T_LAY ? 0 : i == T_DRUM ? 8 : 50;
     }
     fx_init();
     ui.page = ui.home;
@@ -693,9 +705,9 @@ typedef struct { const char *name; volatile uint8_t *v; } knob_t;
 static const knob_t EK[3][2][4] = {          /* the knobs, and with SEL; no value: the tempo */
     {{{"LEVEL", &st.brk_vol}, {"FILTER", &st.djf[T_BREAK]}, {"CHAOS", &st.vary}, {"BPM", 0}},
      {{"DRIVE", &fx_am[T_BREAK][AM_DRIVE]}, {"REVERB", &fx_am[T_BREAK][AM_REVERB]}, {"DELAY", &fx_am[T_BREAK][AM_DELAY]}, {"CHORUS", &fx_am[T_BREAK][AM_CHORUS]}}},
-    {{{"LEVEL", &st.pad_vol}, {"SCATTER", &shape[SH_SCAT]}, {"MUTATE", &shape[SH_MUT]}, {"BPM", 0}},
+    {{{"LEVEL", &st.pad_vol}, {"SCATTER", &shape[SH_SCAT]}, {"MUTATE", &shape[SH_MUT]}, {"DIRT", &dirt[DT_SYNTH]}},
      {{"DECAY", &shape[SH_DEC]}, {"BITE", &shape[SH_BITE]}, {"REVERB", &fx_am[T_PAD][AM_REVERB]}, {"DELAY", &fx_am[T_PAD][AM_DELAY]}}},
-    {{{"LEVEL", &bass_vol}, {"CUTOFF", &bs_p[BP_CUT]}, {"RESO", &bs_p[BP_RES]}, {"BPM", 0}},
+    {{{"LEVEL", &bass_vol}, {"CUTOFF", &bs_p[BP_CUT]}, {"RESO", &bs_p[BP_RES]}, {"DIRT", &dirt[DT_BASS]}},
      {{"ENVEL", &bs_p[BP_ENV]}, {"DECAY", &bs_p[BP_DEC]}, {"DRIVE", &fx_am[T_BASS][AM_DRIVE]}, {"REVERB", &fx_am[T_BASS][AM_REVERB]}}}};
 static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
     {{{"ATTACK", &ebk[EB_ATT]}, {"DECAY", &ebk[EB_DEC]}, {"RATE", &ebk[EB_RATE]}, {"PUMP", &ebk[EB_PUMP]}},
@@ -715,7 +727,7 @@ static const knob_t LYK[NLY][2][4] = {        /* the layers': what each is, and 
     {{{"LEVEL", &ly_v[3]}, {"COLOUR", &ly_p[3][LP_A]}, {"RESO", &ly_p[3][LP_B]}, {"CHOP", &ly_p[3][LP_C]}}, LSPACE(3)}};
 #undef LSPACE
 static const char *const EN[NENG] = {"LOOPS", "SYNTH", "BASS", "DRUMS"};
-static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol};      /* each channel's level */
+static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol, &ly_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
     {"SLICE", "LENGTH", "REVERSE", "ROLL"}, {"DEGREE", "LENGTH", "COLOUR", "#/b"}, {"NOTE", "LENGTH", "ACC/SLIDE", "OCTAVE"}, {"ACCENT", "", "", "ROLL"}};
 
@@ -1519,7 +1531,7 @@ static SMALL void input_run(void)
 
     uint32_t lit = btn | (st.playing || (ck_join && plat_ms() % 300u < 150u) ? 1u << B_PLAY : 0u), klit = keys;
     if (ui.page == PG_MIDI) lit |= 1u << B_SEQ | 1u << B_SEL;
-    if (ui.fx_lat[0] | ui.fx_lat[1] | ui.fx_lat[2] | ui.fx_lat[3] | ui.fx_lat[4] | ui.fx_held) lit |= 1u << B_FX;
+    if (ui.fx_lat[0] | ui.fx_lat[1] | ui.fx_lat[2] | ui.fx_lat[3] | ui.fx_lat[4] | ui.fx_lat[5] | ui.fx_held) lit |= 1u << B_FX;
     for (int i = 0; i < NT; i++)             /* EDIT lit: the EQ is not flat */
         for (int k = 0; k < NEQ; k++)
             if (eq_v[i][k] != 50) lit |= 1u << B_EDIT;
@@ -1752,7 +1764,8 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
     else if (!strcmp(what, "guard")) *got = guard;
     else if (!strcmp(what, "alt")) *got = ui.alt;
     else if (!strcmp(what, "fx_on")) *got = ui.fx_on; else if (!strcmp(what, "fx_rt")) *got = ui.fx_rt[ui.fx_sel]; else if (!strcmp(what, "fx_mask_drum")) *got = (int)fx_mask[T_DRUM];
-    else if (!strcmp(what, "fx_to")) *got = ui.fx_to;
+    else if (!strcmp(what, "fx_to")) *got = ui.fx_to; else if (!strcmp(what, "fx_mask_lay")) *got = (int)fx_mask[T_LAY]; else if (!strcmp(what, "eq_to")) *got = ui.eq_to; else if (!strcmp(what, "lay_low")) *got = eq_v[T_LAY][0]; else if (!strcmp(what, "lay_rev")) *got = fx_am[T_LAY][AM_REVERB];
+    else if (!strcmp(what, "dirt_synth")) *got = dirt[0]; else if (!strcmp(what, "dirt_bass")) *got = dirt[1];
     else if (!strcmp(what, "mod_to")) *got = ui.mod_to;
     else if (!strcmp(what, "pad_vol")) *got = st.pad_vol;
     else if (!strcmp(what, "loop_tr")) { *got = 0; for (int i = 0; i < NLOOP; i++) if (loop[i].shot >= 0) *got = loop[i].tr; }

@@ -15,6 +15,7 @@ It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is *
 - **SEL + PLAY** makes up a sequence of two bars: SPARSE, BROKEN, ROLLING, THREES, MACHINE or ALIVE, with a new seed. SEL + ARP: the one before.
 - **BASS**: ACID is new, and FM, FOLD, GRIT and HOOVER are added: in all but SUB a steady sine keeps the lows and the sound is in the mids, where the kick leaves room.
 - **LAYERS** (`app/layers.h`, ENV): RUMBLE, DRONE, PULSE and STEAM play by themselves under the rest, eight knobs each, a mute each on LIVE and a channel in the mixer; at 0 they cost nothing, and the guard takes them before any effect.
+- **DIRT** (`app/dirt.h`, knob 4 of SYNTH and BASS): before their saturation, a gain that sees sixteen samples ahead brings what is played to one level; the knob is how far into the curve it goes.
 - The colours of a key start with NOTE, OPEN and CLUSTER; the voicing is lower.
 - **LOOPS**: six industrial loops made for it, COBALT, CESIUM, RADON, THORIUM, POLONIUM, PLUTONIUM. The bass's KICKS line follows each one's kick.
 - **DRUMS**: two kits, RUST and IRON; kick and toms are synthesised and driven, the rest are samples. **ARP**: eleven new effects.

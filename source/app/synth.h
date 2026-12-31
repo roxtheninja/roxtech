@@ -107,7 +107,7 @@ static uint8_t gact[HIT_N], nact;                /* the hits that sound */
 static float mt_sin[SN_N];                       /* in RAM, beside the code */
 static void mt_init(void) { for (int i = 0; i < SN_N; i++) mt_sin[i] = fm_sin_turns((float)i / (float)SN_N); }
 /* ACID's line: one saw (its corner rounded), a state-variable filter that saturates, an envelope for each */
-static struct { uint8_t on, held; float ph, inc, to, glide, fe, kf, a, ka, kg, g, dg, cut, open, res, drv, lo, bd, c, dc, rq, gain; } ac;
+static struct { uint8_t on, held; float ph, inc, to, glide, fe, kf, a, ka, kg, g, dg, cut, open, res, drv, drv0, lo, bd, c, dc, rq, gain; } ac;
 static void ac_strike(int vi)
 {
     voice_t *v = &vo[vi];
@@ -124,7 +124,7 @@ static void ac_strike(int vi)
     ac.fe = 0.45f + 0.75f * (1.0f - v->d.vel) + 0.2f * v->d.bite;      /* the accent: how far it opens */
     if (ac.fe > 1.5f) ac.fe = 1.5f;
     ac.kf = fm_exp2f(-1.4427f * c / (p->di * (0.4f + 0.6f * len))); ac.ka = fm_exp2f(-1.4427f * c / fm_clampf(p->da * len, 0.02f, 3.0f));
-    ac.cut = p->r1; ac.open = p->r2 * bite; ac.drv = p->i2; ac.res = fm_clampf(p->i1 * bite, 1.0f, 16.0f);
+    ac.cut = p->r1; ac.open = p->r2 * bite; ac.drv0 = p->i2; ac.res = fm_clampf(p->i1 * bite, 1.0f, 16.0f);
     ac.gain = p->gain * (0.8f + 0.2f * ac.fe);
     ac.on = 1;
 }
@@ -141,7 +141,7 @@ static void ac_look(void)                        /* every MT_CTL samples */
     if (w > 0.30f) w = 0.30f;
     const float x = 3.14159f * w, c = x * (1.0f + x * x * 0.333f + x * x * x * x * 0.1333f);      /* tan */
     ac.dc = (c - ac.c) * (1.0f / (float)MT_CTL);
-    ac.rq = 1.0f / ac.res;
+    ac.rq = 1.0f / ac.res; ac.drv = dirt_mul(ac.drv0, DT_SYNTH);
 }
 static uint8_t v_new;                            /* the chord changed: look at once */
 static float att_mul = 1.0f, rel_mul = 1.0f;

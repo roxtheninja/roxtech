@@ -37,8 +37,12 @@ expect fx_rt 10
 expect fx_mask_drum 0
 expect fx_on 64
 tapkey b5
-expect fx_rt 31
+expect fx_rt 42
 tapkey b5
+expect fx_rt 10
+tapkey b6
+expect fx_rt 63
+tapkey b6
 expect fx_rt 0
 tapkey b1
 expect fx_rt 2
@@ -96,3 +100,53 @@ wait 2500
 tap HOME
 tapkey b1
 expect dr_flt 30
+# the layers' own: opened from their page; with the mixer, EQ and knobs; kept
+press SEL
+tap HOME
+release SEL
+tap FX
+tapkey b10
+tap FX
+tap ENV
+tap FX
+expect fx_to 5
+tapkey w0
+expect fx_mask_lay 128
+expect fx_rt 32
+turn K2 5
+expect lay_rev 10
+tap FX
+tap ENV
+tap EDIT
+tap EDIT
+turn SELECT -1
+expect eq_to 5
+turn K1 -5
+expect lay_low 40
+tap EDIT
+# DIRT, on SYNTH and on BASS
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+turn K4 -40
+expect dirt_synth 0
+tap HOME
+expect page 7
+turn K4 10
+expect dirt_bass 70
+tap SAVE
+wait 300
+reboot
+wait 2500
+expect fx_mask_lay 128
+expect lay_rev 10
+expect lay_low 40
+expect dirt_synth 0
+expect dirt_bass 70
+press SEL
+tap SAVE
+release SEL
+wait 1500
+expect fx_mask_lay 0
+expect dirt_synth 30

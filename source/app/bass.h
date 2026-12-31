@@ -115,9 +115,12 @@ static float bs_osc(float inc, int hit, int acc)
     s1 = fm_clampf(s1, -3.0f, 3.0f);
     x = v2;
     if (snd == BS_ACID) { t1 = flush(t1 + (x - t1) * fm_clampf(gl * 1.8f, 0.0f, 1.0f)); x = t1; }      /* a third pole, and then the distortion that makes it squeal */
-    x *= dr * amp;
-    x = fm_clampf(x, -2.6f, 2.6f);
-    x = x * (27.0f + x * x) / (27.0f + 9.0f * x * x);
+    {
+        static hot_t hot = {.g = 1.0f, .k = 1.0f, .mk = 1.0f};
+        x *= dr * amp;
+        hot_run(&hot, &x, 0, DT_BASS, 1.3f);
+        x *= 0.98f;
+    }
     t2 = flush(t2 + (x - t2) * 0.030f);       /* the lows of the voice go: they are the sine's */
     return (x - t2) * 1.15f + 0.62f * amp * low;
 }

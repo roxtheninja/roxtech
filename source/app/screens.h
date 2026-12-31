@@ -987,7 +987,7 @@ static SMALL void draw_mix(int32_t o)              /* six channels and the whole
 }
 static void draw_eq(int32_t o)               /* the curve the four knobs make; ALL shows the break's */
 {
-    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPL", "DRUMS", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
+    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPL", "DRUMS", "LAYER", "ALL"}, *const N[NEQ + 1] = {"LOW", "MID", "HIGH", "FILTER"}, *const HZ_[5] = {"50", "200", "1K", "4K", "10K"};
     const int c = ui.eq_to < NT ? ui.eq_to : 0;
     const int32_t v[4] = {eq_v[c][0], eq_v[c][1], eq_v[c][2], st.djf[c]};
     topo(o, 3);
@@ -1036,8 +1036,8 @@ static SMALL void fx_sign(int k, int32_t x, int32_t y, uint16_t c)      /* what 
 }
 static void draw_fx(int32_t o)               /* the sixteen effects, each with its sign and a lamp a track; over them, the tracks of the one in hand; under them, the knobs */
 {
-    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPLES", "DRUMS", "ALL TRACKS"};
-    static const char *const RT[NT] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL"};
+    static const char *const TO[NT + 1] = {"LOOPS", "SYNTH", "BASS", "SAMPLES", "DRUMS", "LAYERS", "ALL TRACKS"};
+    static const char *const RT[NT] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL", "LAYER"};
     static const char *const NAME[NFK] = {"LOWPASS", "HIPASS", "SWEEP", "PHASER", "DRIVE", "CRUSH", "REVERB", "DELAY",
                                           "GATE 8", "GATE 16", "PUMP", "FREEZE", "ROLL 8", "ROLL 16", "REVERSE", "TAPE"};
     static const char *const AM[NAM] = {"CHORUS", "REVERB", "DELAY", "DRIVE"}, *const CH[NAM] = {"FILTER", "LEVEL", "LOW", "HIGH"};
@@ -1048,10 +1048,10 @@ static void draw_fx(int32_t o)               /* the sixteen effects, each with i
     ps_text(end + 7, o + 4, &FONT_S, NAME[ui.fx_sel], HI);
     ps_right(234, o + 6, &FONT_XS, plat_ms() < ui.msg_until ? ui.msg : "BLACK KEYS: TRACKS", SOFT);
     for (int j = 0; j < NT; j++) {
-        const int32_t x = 2 + j * 47;
+        const int32_t x = 2 + j * 39 + (j > 3);
         const int l = rt >> FXT[j] & 1u;
-        chip(x, o + 21, 45, 14, l ? HI : PAN0);
-        center(x, o + 23, 45, &FONT_XS, RT[j], l ? C_BLACK : TFAINT);
+        chip(x, o + 21, 38, 14, l ? HI : PAN0);
+        center(x, o + 23, 38, &FONT_XS, RT[j], l ? C_BLACK : TFAINT);
     }
     for (int k = 0; k < NFK; k++) {
         const int32_t x = 2 + 59 * (k & 3), y = o + 39 + 38 * (k >> 2);
@@ -1060,7 +1060,7 @@ static void draw_fx(int32_t o)               /* the sixteen effects, each with i
         if (me) frame(x, y, 57, 36, C_WHITE);
         ps_text(x + 5, y + 2, &FONT_XS, NAME[k], l ? C_BLACK : me ? C_WHITE : SOFT);
         fx_sign(k, x + 6, y + 15, l ? C_WHITE : me ? ICE : HI);
-        for (int j = 0; j < NT; j++) box(x + 6 + j * 9, y + 29, 7, 2, ui.fx_rt[k] >> FXT[j] & 1u ? (l ? C_BLACK : HI) : l ? mixc(HI, C_BLACK, 12) : LINE);
+        for (int j = 0; j < NT; j++) box(x + 5 + j * 8, y + 29, 6, 2, ui.fx_rt[k] >> FXT[j] & 1u ? (l ? C_BLACK : HI) : l ? mixc(HI, C_BLACK, 12) : LINE);
     }
     t[0] = 0; cat(t, ui.fx_to < NT ? "KEYS AND KNOBS: " : "KNOBS: "); cat(t, TO[ui.fx_to]);
     hint(6, o + 192, t);
