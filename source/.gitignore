@@ -2,4 +2,4 @@ build/
 __pycache__/
 /firmware.json
 /base
-app/web/
+app/web/words/
