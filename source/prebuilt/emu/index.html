@@ -1,92 +1,163 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0
-     Copyright (C) 2026 Charles Vestal -->
+     Copyright (C) 2026 Charles Vestal
+     fm1-base's web/emu/index.html; ROXTECH's look, layout, first steps and full screen: roxtheninja -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROXTECH in the browser</title>
-<meta name="description" content="ROXTECH for the M-VAVE FM-1, in the browser: the same code the FM-1 runs.">
-<link rel="stylesheet" href="../fonts/fonts.css">
+<title>ROXTECH: play it in the browser</title>
+<meta name="description" content="A dark techno groovebox for the M-VAVE FM-1, playing in your browser: the same code the FM-1 runs.">
+<meta name="theme-color" content="#040805">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ROXTECH: play it in the browser">
+<meta property="og:description" content="A dark techno groovebox for the M-VAVE FM-1. The same code the FM-1 runs.">
+<meta property="og:url" content="https://roxtheninja.github.io/roxtech/emu/">
+<meta property="og:image" content="https://roxtheninja.github.io/roxtech/emu/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
-/* light: --muted, --accent and --teal darkened just enough for 4.5:1 on the cream */
-:root { --ground: #faf4e8; --ink: #48392f; --muted: #6e5c4b; --rule: #e6dccb; --accent: #b84a1e; --teal: #1b776e; --card: #fffaf1;
-        --bad: #a3271b; --focus: #1f6fd1; color-scheme: light; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --ground: #1c1814; --ink: #f2e8d8; --muted: #b3a28e; --rule: #3a322a; --accent: #f28a5a; --teal: #4cc3b6; --card: #26201b; --bad: #ff8a73; --focus: #79adff; color-scheme: dark; }
-}
-:root[data-theme="dark"] { --ground: #1c1814; --ink: #f2e8d8; --muted: #b3a28e; --rule: #3a322a; --accent: #f28a5a; --teal: #4cc3b6; --card: #26201b; --bad: #ff8a73; --focus: #79adff; color-scheme: dark; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url(fonts/plex.woff2) format("woff2"); }
+@font-face { font-family: Plex; font-weight: 700; font-display: swap; src: url(fonts/plex-bold.woff2) format("woff2"); }
+@font-face { font-family: Lab; font-display: swap; src: url(fonts/mono.woff2) format("woff2"); }
+:root { --ground: #040805; --ink: #e9f5e7; --muted: #94ab95; --rule: #1b2c1e; --card: #0a120c; --hi: #39ff14; --bad: #ff9a8a;
+        --panel-lit: #39ff14; --panel-lit-ink: #042000; --panel-lit-white: #39ff14; --panel-lit-black: #39ff14;
+        --panel-dim: #1c5a14; --panel-dim-white: #9fdc92; --panel-dim-black: #2f8a22; color-scheme: dark; }
+* { box-sizing: border-box; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body { background: var(--ground); color: var(--ink); margin: 0; padding-inline: 16px; padding-block: 28px 48px;
-       font: 400 16px/1.55 "Barlow", "Helvetica Neue", Arial, sans-serif; }
-main, body > header { max-width: 1040px; margin: 0 auto; }
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1.2rem; margin: 0 0 1rem; }
-h1 { font: 700 2rem/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; margin: 0; }
-header p { margin: 0; color: var(--muted); }
-header nav { margin-left: auto; display: flex; gap: 1rem; }
-a { color: var(--accent); }
-/* at phone width the drawn panel keeps its controls 24 px or more (WCAG 2.5.8): it keeps a minimum width and
-   scrolls sideways in its own box, not the page */
-.devicebox { overflow-x: auto; overscroll-behavior-x: contain; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); font: 400 16px/1.5 Plex, "Helvetica Neue", Arial, sans-serif; min-height: 100dvh;
+       background: radial-gradient(60rem 34rem at 50% 14rem, rgba(57, 255, 20, .13), transparent 70%),
+                   linear-gradient(rgba(57, 255, 20, .035) 1px, transparent 1px) 0 0 / 32px 32px,
+                   linear-gradient(90deg, rgba(57, 255, 20, .035) 1px, transparent 1px) 0 0 / 32px 32px, var(--ground); }
+a { color: var(--ink); }
+.wrap { max-width: 1160px; margin: 0 auto; padding-inline: 20px; }
+.top { display: flex; align-items: center; gap: 12px 24px; padding-block: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 1.5rem/1 Plex, sans-serif; letter-spacing: .02em; }
+.brand svg { width: 28px; height: 28px; }
+.top p { margin: 0; color: var(--muted); font: 400 .9rem/1.2 Lab, monospace; }
+.top nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.top nav a { text-decoration: none; padding: 9px 14px; border-radius: 8px; }
+.top nav a:hover { background: var(--card); }
+.top nav a.main { background: var(--hi); color: #042000; font-weight: 700; }
+.top nav a.main:hover { background: #8dff75; }
+/* the device: as large as the window lets it, with its bar in sight */
+.stage { width: min(100%, max(640px, (100dvh - 176px) * 1.5625)); margin-inline: auto; }
+.devicebox { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 4.4% / 6.9%; }
 .device { position: relative; width: 100%; min-width: 560px; aspect-ratio: 1000 / 640; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.device svg { pointer-events: none; }
+.device svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.device canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; background: #000; border-radius: 3px; }
 .hit { position: absolute; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px; }
 .hit.knob { cursor: ns-resize; border-radius: 50%; }
-.hit:focus-visible { outline: 3px solid #ffb48a; outline-offset: 2px; box-shadow: 0 0 0 6px #1b1d20; }
-.device svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.device canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; background: #000; border-radius: 2px; }
-.ctl { cursor: pointer; }
-.ctl.knob { cursor: ns-resize; }
-.held .btnface, .held .keyface { stroke: #f28a5a; stroke-width: 3; }
-.latched .btnface, .latched .keyface { stroke: #6fc3ff; stroke-width: 3; }
+.hit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.hit:hover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 255, 255, .07); }
+.hit.point { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px rgba(57, 255, 20, .75); animation: point 1.1s ease-in-out infinite alternate; }
+@keyframes point { to { box-shadow: 0 0 0 5px #fff, 0 0 34px 12px rgba(57, 255, 20, .4); } }
+/* fm1-base's drawing, in ROXTECH's materials */
+#panel > rect:first-of-type { fill: url(#g-body); stroke: #33443a; stroke-width: 2; }
+#panel [fill="#26282c"] { fill: #111713; }
+#panel [fill="#111214"] { fill: #070b08; }
+#panel .btnface { fill: #202822; stroke: #425046; }
+#panel .knobface { fill: url(#g-knob); stroke: #4b5b50; }
+#panel .keyface.white { fill: url(#g-key); }
+#panel .keyface.black { fill: #56625a; }
+#panel .btn { font-family: Plex, "Arial Narrow", Arial, sans-serif; font-weight: 700; }
+#panel .num { font: 400 13px Lab, monospace; fill: #4a574d; text-anchor: middle; }
+#panel .num.b { fill: #c9d6cb; }
+#panel .let { font: 700 15px Plex, sans-serif; fill: #17201a; text-anchor: middle; }
+#panel .let.b { fill: #fff; }
+#panel .lit .num, #panel .lit .let { fill: #042000; }
+.noletters #panel .let { display: none; }
+#panel .lit .btnface { fill: var(--panel-lit); }
+#panel .lit .keyface { fill: url(#g-lit); }
+#panel .dim .btnface { fill: var(--panel-dim); }
+#panel .dim .keyface.white { fill: var(--panel-dim-white); }
+#panel .dim .keyface.black { fill: var(--panel-dim-black); }
+#panel .held .btnface, #panel .held .keyface { stroke: #fff; stroke-width: 3; }
+#panel .latched .btnface, #panel .latched .keyface { stroke: #fff; stroke-width: 4; stroke-dasharray: 7 4; }
 .dim .btnface, .dim .keyface { opacity: var(--dimop, 1); }   /* the dim lights at the app's brightness (APP_DIM_LEVELS, plat_dim_ns): the frames' dimOp */
-.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 11, 13, .55); border-radius: 4.4% / 6.9%; }
-.start button { font: 600 1.25rem "Barlow Semi Condensed", "Barlow", sans-serif; letter-spacing: .04em; padding: .7em 1.6em;
-                border-radius: 999px; border: 0; background: #f28a5a; color: #2a140a; cursor: pointer; }
-.start[hidden] { display: none; }
-.turn { display: none; margin: 0 0 .8rem; color: var(--muted); font-size: .92rem; }
-@media (orientation: portrait) and (max-width: 700px) { .turn { display: block; } }
-.start button:disabled { opacity: .6; cursor: progress; }
-.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin: .9rem 0 0; color: var(--muted); font-size: .92rem; }
-.bar button, .speak button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: .3em .8em; cursor: pointer; min-height: 2.2em; }
-.bar button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
-.speak button:disabled { opacity: .5; cursor: default; }
-#alert { color: var(--bad); font-weight: 600; flex-basis: 100%; }
+.start { position: absolute; inset: 0; display: grid; place-items: end center; padding-bottom: 13%; background: linear-gradient(transparent 40%, rgba(2, 6, 3, .8) 62%); border-radius: 4.4% / 6.9%; }
+.start button { font: 700 1.35rem/1 Plex, sans-serif; padding: 1em 2em; border-radius: 12px; border: 0; background: var(--hi); color: #042000; cursor: pointer; }
+.start button:hover { background: #8dff75; }
+.start button:disabled { opacity: .7; cursor: progress; }
+.turn { display: none; margin: 0 0 12px; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 14px 0; font-size: .95rem; }
+.bar button, .bar .keys, .more > summary { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 0 14px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.bar button:hover, .bar .keys:hover, .more > summary:hover { border-color: #4c7a4c; }
+.bar button[aria-pressed="true"] { background: var(--ink); color: #0a120c; }
+.bar input, .more input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--hi); }
+#status { color: var(--muted); margin-right: auto; }
+.bar .cpu { color: var(--muted); font: 400 .9rem Lab, monospace; font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
+#alert { color: var(--bad); font-weight: 700; flex-basis: 100%; order: 9; }
 #alert:empty { display: none; }
-.speak { margin: 1.4rem 0 0; padding: 1rem 1.2rem; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; }
-.speak summary { cursor: pointer; }
-.speak summary h2 { display: inline; font: 600 1.1rem "Barlow Semi Condensed", "Barlow", sans-serif; margin: 0; }
-.speak[open] summary { margin: 0 0 .6rem; }
-.bar .keys { display: inline-flex; gap: .4rem; align-items: center; }
-.speak fieldset { border: 0; margin: 0 0 .6rem; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; }
-.speak legend { font-weight: 600; padding: 0; margin: 0 0 .3rem; }
-.speak label { display: inline-flex; gap: .45rem; align-items: center; }
-.speak input { width: 1.1rem; height: 1.1rem; accent-color: var(--teal); }
-.speak .row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .6rem 0 0; }
-#said { font-size: 1.25rem; margin: .2rem 0 0; min-height: 1.6em; overflow-wrap: anywhere; }
-#said:empty::before { content: "Nothing yet."; color: var(--muted); font-size: 1rem; }
-.speak p.note { color: var(--muted); margin: .4rem 0 0; font-size: .92rem; }
-.bar .cpu { font-variant-numeric: tabular-nums; }
-.help h2 { font: 600 1.1rem "Barlow Semi Condensed", "Barlow", sans-serif; margin: 0 0 .3rem; }
-.help { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem 2rem; margin: 1.6rem 0 0; }
-.help h2 { font: 600 1.1rem "Barlow Semi Condensed", "Barlow", sans-serif; margin: 0 0 .3rem; }
-.help p, .help ul { margin: 0; max-width: 60ch; }
-.help ul { padding-left: 1.1rem; }
-kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 0 .3em; color: var(--ink); }
+.more { position: relative; }
+.more > summary { list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; width: min(21rem, calc(100vw - 40px)); padding: 16px; background: var(--card); border: 1px solid #35563a; border-radius: 12px; display: grid; gap: 10px; box-shadow: 0 18px 50px #000; }
+.menu button { width: 100%; background: #111d14; }
+.speak summary { cursor: pointer; min-height: 32px; }
+.speak h2 { display: inline; font: inherit; }
+.speak fieldset { border: 0; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.speak legend { padding: 0; margin: 0 0 6px; color: var(--muted); }
+.speak label { display: flex; gap: 8px; align-items: center; }
+.speak .row { display: grid; gap: 8px; }
+.speak button:disabled { opacity: .5; cursor: default; }
+#said { margin: 6px 0; overflow-wrap: anywhere; }
+#said:empty { display: none; }
+.first { padding-block: 56px 0; }
+.first h2, .about h2 { font: 700 1.6rem/1.15 Plex, sans-serif; margin: 0 0 4px; text-wrap: balance; }
+.first > p { margin: 0 0 20px; color: var(--muted); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 12px; }
+.steps button { width: 100%; height: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-content: start; }
+.steps button:hover { border-color: #4c7a4c; }
+.steps button[aria-pressed="true"] { border-color: var(--hi); background: #0d1c10; }
+.steps b { font: 700 1.1rem/1.3 Plex, sans-serif; }
+.steps span { grid-column: 1 / -1; color: #b7c9b7; }
+.steps i { font: 400 .9rem/1.6 Lab, monospace; color: var(--hi); }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 32px 48px; padding-block: 56px 0; }
+.about p { margin: 0 0 10px; color: #b7c9b7; max-width: 60ch; }
+.about dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
+.about dt { white-space: nowrap; }
+.about dd { margin: 0; color: #b7c9b7; }
+kbd { font: 400 .9em Lab, monospace; background: #111d14; border: 1px solid #35563a; border-radius: 5px; padding: 1px 6px; }
+.foot { margin-top: 56px; padding-block: 20px 32px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
+.foot a { color: inherit; }
+/* full screen, and a phone on its side: the device and nothing else */
+.stage:fullscreen { width: 100%; height: 100%; display: grid; place-content: center; background: var(--ground); padding: 0; }
+.stage:fullscreen .devicebox { width: min(100vw, (100vh - 70px) * 1.5625); }
+.stage:fullscreen .device { min-width: 0; }
+.stage:fullscreen .bar { padding: 10px 14px 0; }
+@media (max-width: 760px) { .top { flex-wrap: wrap; } .top p { display: none; } .top nav a { padding: 9px 10px; } .stage { width: 100%; } }
+@media (max-width: 460px) { .wrap { padding-inline: 14px; } .top nav a:not(.main):nth-child(2) { display: none; } }
+@media (orientation: portrait) and (max-width: 700px) { .turn { display: block; } .start { justify-items: start; padding-left: calc(50vw - 6.6rem); } }
+@media not all and (pointer: fine) { .bar .keys, .about .pc { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .top { display: none; } .stage { width: min(100%, (100dvh - 12px) * 1.5625); padding-top: 6px; } .device { min-width: 0; }
+  .stage:fullscreen .bar { display: none; } .stage:fullscreen .devicebox { width: min(100vw, 100vh * 1.5625); }
+}
+@media (prefers-reduced-motion: reduce) { .hit.point { animation: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>ROXTECH</h1>
+<header class="wrap top">
+  <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 3h8M13.500 3v9L5 26.500A2 2 0 0 0 6.800 29h18.400a2 2 0 0 0 1.800-2.500L18.500 12V3" fill="none" stroke="#e9f5e7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.500 19h11l4.500 8H6z" fill="#39ff14"/></svg>ROXTECH</h1>
+  <p>Dark techno groovebox for the M-VAVE FM-1</p>
+  <nav aria-label="ROXTECH"><a href="../ROXTECH-manual.pdf">Manual</a><a href="https://github.com/roxtheninja/roxtech">Source</a><a class="main" href="../install/">Install</a></nav>
 </header>
-<main>
+<main class="wrap">
 <h2 class="sr">The FM-1</h2>
-<p class="turn">Turn your phone sideways for bigger controls.</p>
+<p class="turn">Turn your phone sideways to play with the whole panel in view.</p>
+<div class="stage" id="stage">
 <div class="devicebox">
 <div class="device" id="device">
-  <svg id="panel" viewBox="0 0 1000 640" aria-hidden="true" focusable="false"></svg>
-  <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen. Its text is read out: see Screen Reader, below the panel"></canvas>
+  <svg id="panel" viewBox="0 0 1000 640" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c352f"/><stop offset="1" stop-color="#161c18"/></linearGradient>
+    <radialGradient id="g-knob" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#3b463e"/><stop offset="1" stop-color="#101512"/></radialGradient>
+    <linearGradient id="g-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ebe2"/><stop offset="1" stop-color="#b3beb3"/></linearGradient>
+    <linearGradient id="g-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dff50"/><stop offset="1" stop-color="#24b80c"/></linearGradient>
+  </defs></svg>
+  <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen. Its text is read out: see Screen reader, in More"></canvas>
   <div id="controls" role="group" aria-label="The FM-1's panel" aria-describedby="panel-keys" inert></div>
   <div class="start" id="start"><button type="button" id="go">Switch on</button></div>
 </div>
@@ -94,38 +165,65 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
 <p id="panel-keys" class="sr">Tab moves through the knobs, the buttons, the black keys and the white keys. Arrow keys turn a knob,
   Page Up and Page Down faster. Space or Enter holds a button or key down while you hold it; Shift and Enter keeps it down
   until you press it again (with a mouse: Shift-click or right-click).</p>
-
 <div class="bar">
-  <span id="status" role="status">Off. Sound starts when you switch it on.</span>
+  <span id="status" role="status">Sound starts when you switch it on.</span>
   <span id="alert" role="alert"></span>
+  <span class="cpu" id="cpu" title="How much of this computer's time it takes"></span>
   <button id="mute" type="button" aria-pressed="false">Mute</button>
-  <label class="keys"><input type="checkbox" id="shortcuts" checked> Keyboard shortcuts</label>
-  <span class="cpu" id="cpu"></span>
-  <button id="session" type="button" aria-describedby="session-why">Copy session</button>
-  <span id="session-why" class="sr">Copy what you played as a script for the simulator, to report a problem</span>
-  <button id="reset" type="button" aria-describedby="reset-why">Factory reset</button>
-  <span id="reset-why" class="sr">Forget what was saved and start again from the factory settings</span>
+  <label class="keys"><input type="checkbox" id="shortcuts" checked> Computer keys</label>
+  <button id="full" type="button" hidden>Full screen</button>
+  <details class="more" id="more"><summary>More</summary><div class="menu">
+    <button id="session" type="button" aria-describedby="session-why">Copy session</button>
+    <span id="session-why" class="sr">Copy what you played as a script for the simulator, to report a problem</span>
+    <button id="reset" type="button" aria-describedby="reset-why">Factory reset</button>
+    <span id="reset-why" class="sr">Forget what was saved and start again from the factory settings</span>
+    <details class="speak" id="speak">
+      <summary><h2>Screen reader</h2></summary>
+      <fieldset>
+        <legend>What the FM-1's screen says</legend>
+        <label><input type="radio" name="speak" value="sr" checked> To the system's screen reader</label>
+        <label id="voice"><input type="radio" name="speak" value="voice"> With a voice of its own</label>
+        <label><input type="radio" name="speak" value="off"> Off</label>
+      </fieldset>
+      <p id="said" aria-hidden="true"></p>
+      <div class="row">
+        <button type="button" id="where" disabled>Read whole screen</button>
+        <button type="button" id="again" disabled>Repeat last</button>
+      </div>
+    </details>
+  </div></details>
 </div>
-
-<details class="speak" id="speak">
-  <summary><h2>Screen Reader</h2></summary>
-  <fieldset>
-    <legend>Output</legend>
-    <label><input type="radio" name="speak" value="sr" checked> System screen reader</label>
-    <label><input type="radio" name="speak" value="voice"> Built-in voice</label>
-    <label><input type="radio" name="speak" value="off"> Off</label>
-  </fieldset>
-  <p id="said" aria-hidden="true"></p>
-  <div class="row">
-    <button type="button" id="where" disabled>Read whole screen</button>
-    <button type="button" id="again" disabled>Repeat last</button>
-  </div>
-</details>
+</div>
 <!-- what the screen says, for the computer's screen reader -->
 <div id="live-p" class="sr" aria-live="polite" aria-atomic="true"></div>
 <div id="live-a" class="sr" aria-live="assertive" aria-atomic="true"></div>
-</main>
 
+<section class="first" aria-labelledby="first-h">
+  <h2 id="first-h">First steps</h2>
+  <p>Choose one and its controls light up on the panel.</p>
+  <ol class="steps" id="steps"></ol>
+</section>
+
+<section class="about">
+  <div>
+    <h2>Playing it here</h2>
+    <dl>
+      <dt>Knobs</dt><dd>Drag up or down, or use the wheel over them.</dd>
+      <dt>Hold a control</dt><dd>Right-click it and it stays down. Click it again to let go. On a touch screen, use two fingers.</dd>
+      <dt class="pc"><kbd>Q</kbd> to <kbd>I</kbd>, <kbd>A</kbd> to <kbd>K</kbd></dt><dd class="pc">White keys 1 to 8, and 9 to 16.</dd>
+      <dt class="pc"><kbd>1</kbd> to <kbd>0</kbd>, <kbd>-</kbd></dt><dd class="pc">Black keys.</dd>
+      <dt class="pc"><kbd>P</kbd> <kbd>O</kbd> <kbd>Esc</kbd></dt><dd class="pc">PLAY, REC and HOME. Click the panel first.</dd>
+    </dl>
+  </div>
+  <div>
+    <h2>On your FM-1</h2>
+    <p>This page runs the same code as the FM-1. What you save stays in this browser.</p>
+    <p><a href="../install/">Install ROXTECH on your FM-1</a> from Chrome or Edge, with a USB cable. Back up first what you have on it.</p>
+    <p>Every page and every control is in <a href="../ROXTECH-manual.pdf">the manual</a>.</p>
+  </div>
+</section>
+</main>
+<footer class="wrap foot">ROXTECH is free software, GPL-3.0. The emulator is <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a>'s, by Charles Vestal, MPL-2.0. Not affiliated with M-VAVE.</footer>
 
 <script>
 "use strict";
@@ -352,7 +450,7 @@ function sessionScript(m) {
 function syncButtons() {
   let m = latched;
   for (const b of btnHeldBy.values()) m |= 1 << b;
-  if (m !== btnMask) { btnMask = m; send({ type: "buttons", mask: m }); }
+  if (m !== btnMask) { btnMask = m; stepSeen(); send({ type: "buttons", mask: m }); }
   for (const b of Object.values(buttons)) {
     b.g.classList.toggle("held", !!(m & (1 << b.bit)));
     b.g.classList.toggle("latched", !!(latched & (1 << b.bit)));
@@ -364,7 +462,7 @@ function syncButtons() {
 function syncKeys() {
   let m = keyLatched;
   for (const k of keyHeldBy.values()) m |= 1 << k;
-  if (m !== keyMask) { keyMask = m; send({ type: "keys", mask: m }); }
+  if (m !== keyMask) { keyMask = m; stepSeen(); send({ type: "keys", mask: m }); }
   keys.forEach((k, i) => {
     k.g.classList.toggle("held", !!(m & (1 << i)));
     k.g.classList.toggle("latched", !!(keyLatched & (1 << i)));
@@ -440,6 +538,7 @@ function turn(k, n) {
   } else {
     k.angle = (k.angle + n * 18) % 360;
     send({ type: "enc", role: k.role, n });
+    stepSeen(k);
   }
   drawKnob(k);
 }
@@ -542,6 +641,9 @@ KEYMAP.Minus = { key: BLACK_K[10] };
 Object.assign(KEYMAP, { KeyP: { btn: BTN.PLAY }, KeyO: { btn: BTN.REC }, Escape: { btn: BTN.HOME }, KeyZ: { btn: BTN["OCT-"] }, KeyX: { btn: BTN["OCT+"] } });
 const shortcuts = $("shortcuts");
 if (prefs.shortcuts === false) shortcuts.checked = false;
+const letters = () => device.classList.toggle("noletters", !shortcuts.checked || !matchMedia("(pointer: fine)").matches);
+letters();
+shortcuts.addEventListener("change", letters);
 shortcuts.addEventListener("change", () => { prefs.shortcuts = shortcuts.checked; savePrefs(); });
 controls.addEventListener("keydown", (e) => {
   if (!node || !shortcuts.checked || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -752,7 +854,7 @@ async function switchOn() {
           if (m.dimOp !== undefined) document.documentElement.style.setProperty("--dimop", m.dimOp);   // APP_DIM_LEVELS
           if (m.said) onSaid(m.said);
           window.emuLast = m;
-          if (m.load !== undefined) cpu.textContent = `ROXTECH uses ${m.load}% of this computer's time`;
+          if (m.load !== undefined) cpu.textContent = `CPU ${m.load}%`;
           if (m.store) saveStore(m.store);
         } else if (m.type === "log") {
           sessionScript(m);
@@ -768,7 +870,7 @@ async function switchOn() {
     await ac.resume();
     $("start").hidden = true;
     controls.inert = false;
-    status.textContent = ac.sampleRate === 44100 ? "On." : `On (the browser runs audio at ${ac.sampleRate} Hz).`;
+    status.textContent = ac.sampleRate === 44100 ? "It is on." : `It is on. Your browser plays at ${ac.sampleRate} Hz.`;
     syncButtons(); syncKeys();
     readerOn();
     knobs.MASTER.hit.focus();                  // the switch is gone: on to the panel
@@ -776,11 +878,75 @@ async function switchOn() {
     node = null;
     go.disabled = false;
     go.textContent = "Switch on";
-    status.textContent = "Off.";
+    status.textContent = "It is off.";
     showAlert("Could not start: " + (err && err.message || err) + ". Chrome, Edge, Firefox and Safari should all work.");
   }
 }
 $("go").addEventListener("click", switchOn);
+
+// ---------------------------------------------------------------- ROXTECH's own: the keys' names, the first steps, full screen
+WHITE_K.forEach((n, i) => {
+  const r = keys[n].g.firstChild, x = +r.getAttribute("x") + r.getAttribute("width") / 2, y = +r.getAttribute("y"), h = +r.getAttribute("height");
+  const add = (cls, yy, t) => { panel.el("text", { x, y: yy, class: cls }, keys[n].g).textContent = t; };
+  add("num", y + 26, i + 1); add("let", y + h - 16, "QWERTYUIASDFGHJK"[i]);
+});
+BLACK_K.forEach((n, i) => {
+  const r = keys[n].g.firstChild, x = +r.getAttribute("x") + r.getAttribute("width") / 2, y = +r.getAttribute("y"), h = +r.getAttribute("height");
+  const add = (cls, yy, t) => { panel.el("text", { x, y: yy, class: cls }, keys[n].g).textContent = t; };
+  add("num b", y + 25, i + 1); add("let b", y + h - 13, "1234567890-"[i]);
+});
+const W = (n) => keys[WHITE_K[n - 1]], isDown = (c) => c.bit !== undefined ? !!(btnMask & 1 << c.bit) : !!(keyMask & 1 << keys.indexOf(c));
+const STEPS = [
+  { h: "Start the song", t: "Press PLAY. A dark song is ready.", on: [buttons.PLAY] },
+  { h: "Close the filter", t: "Drag KNOB 1 down, then bring it back to the middle.", on: [knobs.KNOB1] },
+  { h: "Play with the layers", t: "White keys 13 to 16 mute the rumble, the drone, the pulse and the steam.", on: [W(13), W(14), W(15), W(16)] },
+  { h: "Build it up", t: (matchMedia("(pointer: fine)").matches ? "Right-click SEL to hold it, then press white key 15." : "Hold SEL with one finger and press white key 15 with another.") + " Everything drops back in at the end.", on: [buttons.SEL, W(15)], all: true },
+  { h: "See the other machines", t: "HOME goes round: LIVE, DRUMS, LOOPS, SYNTH, BASS.", on: [buttons.HOME] },
+  { h: "Ask what a control does", t: "Press GLO and touch anything: the screen explains it. Press GLO twice to leave.", on: [buttons.GLO] },
+];
+for (let i = 1; i < 5; i++) knobs[`KNOB${i}`].g.querySelector("text").textContent = `KNOB ${i}`;
+let step = null;
+function stepShow(s) {
+  if (step) { step.b.setAttribute("aria-pressed", "false"); for (const c of step.on) c.hit.classList.remove("point"); }
+  step = s;
+  if (!s) return;
+  s.b.setAttribute("aria-pressed", "true");
+  for (const c of s.on) c.hit.classList.add("point");
+}
+function stepSeen(turned) {                      // done: any of its controls, or all of them at once
+  if (!step || !(step.all ? step.on.every(isDown) : step.on.some((c) => c === turned || isDown(c)))) return;
+  step.b.querySelector("i").textContent = "Done";
+  stepShow(null);
+}
+for (const s of STEPS) {
+  const li = document.createElement("li"), b = s.b = document.createElement("button");
+  b.type = "button"; b.setAttribute("aria-pressed", "false");
+  for (const [tag, t] of [["b", s.h], ["i", ""], ["span", s.t]]) { const e = document.createElement(tag); e.textContent = t; b.append(e); }
+  b.addEventListener("click", () => {
+    if (step === s) { stepShow(null); return; }
+    s.b.querySelector("i").textContent = "";
+    stepShow(s);
+    $("stage").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    (node ? s.on[0].hit : $("go")).focus({ preventScroll: true });
+  });
+  li.append(b); $("steps").append(li);
+}
+{                                                // before it is on: a picture of LIVE on its screen
+  const p = new Image();
+  p.onload = () => { if (!node) { lctx.drawImage(p, 0, 0, 240, 240); blitScreen(); } };
+  p.src = "screen.png";
+}
+if (document.fullscreenEnabled) {
+  $("full").hidden = false;
+  $("full").addEventListener("click", async () => {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    try { await $("stage").requestFullscreen(); await screen.orientation.lock("landscape"); } catch { /* a computer has nothing to turn */ }
+  });
+  document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
+}
+document.addEventListener("pointerdown", (e) => { if (!$("more").contains(e.target)) $("more").open = false; });
+$("more").addEventListener("keydown", (e) => { if (e.key === "Escape") { $("more").open = false; $("more").firstElementChild.focus(); } });
+fetch("./reader/tts.js", { method: "HEAD" }).then((r) => { if (!r.ok) $("voice").hidden = true; }, () => { $("voice").hidden = true; });
 $("mute").addEventListener("click", () => {
   const on = $("mute").getAttribute("aria-pressed") !== "true";
   $("mute").setAttribute("aria-pressed", on ? "true" : "false");

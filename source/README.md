@@ -23,6 +23,9 @@ It is ROXDRUM 1.9.9 with the same architecture and handling: what was BREAK is *
 - **The look** (`app/look.h`, `app/scenes.h`): a laboratory. Test tubes that are the levels, a flask over a burner that the kick lights, a gel with a lane a slice, molecules for the drums and the basses. It draws less than 1.2.0 did.
 - Its own save marks and package identity: it neither reads nor recognises what ROXDRUM saved.
 
+- **The emulator's page** (`app/web/emu`): fm1-base's, with ROXTECH's look, first steps that light their controls, and full screen. `build.py app --web` makes the page; its `fonts`, `icon.svg`,
+  `screen.png` and `card.png` go beside it in `prebuilt/emu`.
+
 ## What it keeps
 
 Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effects, GLUE, mixer, EQ, envelope and LFO (one page now, on LFO), six projects, MIDI clock, the legend on GLO. The manual,
