@@ -44,7 +44,7 @@ page("What it is", "A machine for dark techno", f"""
 ("DRUMS", "8 tracks of two industrial kits, RUST and IRON, 8 patterns, accents and rolls."),
 ("SAMPLES", "11 effects, from a Geiger counter to a meltdown, tuned to the scale."), cls="big")}
 <p class="chips"><span>16 effects, each on the tracks you choose</span><span>Build-ups</span><span>Mutes on the bar</span><span>7 scales in any key</span><span>Envelope, LFO and EQ for every engine</span><span>6 projects</span><span>MIDI clock in and out</span></p>
-{box("New: this version, in the simulator", f"1.5.0 has been played on a real FM-1. This version has been tried in the simulator, which runs the same code. GLO, twice, shows how yours is doing.")}""")
+{box("New: this version, in the simulator", f"1.6.0 has been played on a real FM-1. This version has been tried in the simulator, which runs the same code. GLO, twice, shows how yours is doing.")}""")
 
 KN = lambda n: f'<div class="knb"><i></i>{n}</div>'
 BT = lambda n: f'<b class="k">{n}</b>'

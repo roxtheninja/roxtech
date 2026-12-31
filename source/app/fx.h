@@ -37,7 +37,7 @@ typedef struct { float ap[4], lp, lp2, hp, hp2, hold, sw, sw2; } fxc_t;      /* 
 typedef struct {
     fxc_t c[2];
     float ch_ph, cd[2], cdd[2], lag, vel, keep;
-    int cnt, chw, rbw, pos, half, still, same;
+    int cnt, chw, rbw, pos, half, still, same, at; float ra, rb;      /* at, ra, rb: the two records TAPE STOP is between */
 } fxs_t;
 static fxs_t fxs[NT];
 /* what each track has on, worked out with the ramps, so that a sample asks once. The tenth and on read the clock */
@@ -70,8 +70,10 @@ static void fx_ramp(void)
         const int still = same[i] == 255u;
         if (!still) {
             same[i]++;
-            for (int e = 0; e < NFX; e++)
+            for (int k = 0; k < NFK; k++) {
+                const int e = FXK[k];
                 fxg[i][e] = same[i] == 255u ? (float)(m >> e & 1u) : flush(fxg[i][e] + ((float)(m >> e & 1u) - fxg[i][e]) * 0.092f);
+            }
         }
         float rv = (float)fx_am[i][AM_REVERB] * 0.02f, dl = (float)fx_am[i][AM_DELAY] * 0.007f;
         float dr = guard >= 4 ? 0.0f : (float)fx_am[i][AM_DRIVE] * 0.01f;
@@ -83,8 +85,10 @@ static void fx_ramp(void)
         fx_dr[i] = flush(fx_dr[i] + (dr - fx_dr[i]) * 0.092f);
         if (!still) {
             sum[i] = 0.0f;
-            for (int e = 0; e < NFX; e++)
+            for (int k = 0; k < NFK; k++) {
+                const int e = FXK[k];
                 if (e != FX_REVERB && e != FX_DELAY && e != FX_FREEZE) sum[i] += fxg[i][e];
+            }
         }
         const float act = fx_dr[i] + sum[i];
         fx_act[i] = act;
@@ -188,7 +192,7 @@ static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
                         fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
         x[0] += g[FX_TAPESTOP] * (y - x[0]); x[1] += g[FX_TAPESTOP] * (y - x[1]);
     } else {
-        s->lag = 0.0f; s->vel = 1.0f;
+        s->lag = 0.0f; s->vel = 1.0f; s->at = -1;
     }
     if (f & FP_GATE) gate = (1.0f + g[FX_GATE8] * fxt.g8) * (1.0f + g[FX_GATE16] * fxt.g16) * (1.0f + g[FX_PUMP] * fxt.gp);
     for (int c = 0; c <= two; c++) {
@@ -230,6 +234,26 @@ static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
     *l = x[0]; *r = x[1];
 }
 
+/* TAPE STOP with nothing else on the track: the same sound as in fx_run, for a third of the work. The slower the tape, the
+ * less it reads; once it stands still there is only the record to keep. From RAM; it calls nothing */
+static PLAT_RAM_CODE void fx_tape(int i, float *l, float *r)
+{
+    fxs_t *s = &fxs[i];
+    const float g = fxg[i][FX_TAPESTOP], mono = 0.5f * (*l + *r);
+    s->pos = 0;
+    if (++s->cnt > 4) s->cnt = 0;
+    if (s->half ^= 1) s->keep = mono;
+    else { fx_rb[i][s->rbw] = fx_s16((mono + s->keep) * 8000.0f); s->rbw = (s->rbw + 1) & (RB_N - 1); }
+    if (s->vel <= 0.0f && g >= 1.0f) { *l = *r = 0.0f; return; }
+    s->vel = fx_lim(s->vel - 1.0f / (0.7f * SR), 0.0f, 1.0f);
+    s->lag = fx_lim(s->lag + 1.0f - s->vel, 0.0f, (float)RB_MAX);
+    const float p = (float)s->rbw - (s->lag + 2.0f - (float)s->half) * 0.5f + (float)(2 * RB_N);
+    const int k = (int)p, at = k & (RB_N - 1);
+    if (at != s->at) { s->at = at; s->ra = (float)fx_rb[i][(k - 1) & (RB_N - 1)]; s->rb = (float)fx_rb[i][at]; }
+    const float y = (s->ra + (s->rb - s->ra) * (p - (float)k)) * (1.0f / 16000.0f) * fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
+    *l += g * (y - *l); *r += g * (y - *r);
+}
+
 /* the common case, a track with nothing on it, costs only the half-rate record that rolls and the rest read later */
 static void fx_process(int i, float *l, float *r, float spb)
 {
@@ -242,10 +266,14 @@ static void fx_process(int i, float *l, float *r, float spb)
         const float mono = 0.5f * (*l + *r);
         if (s->half ^= 1) s->keep = mono;
         else { fx_rb[i][s->rbw] = (int16_t)(clamp((int32_t)((mono + s->keep) * 8000.0f), -32767, 32767)); s->rbw = (s->rbw + 1) & (RB_N - 1); }
-        s->lag = 0.0f; s->vel = 1.0f; s->pos = 0;
+        s->lag = 0.0f; s->vel = 1.0f; s->pos = 0; s->at = -1;
         return;
     }
     if (*l == *r) { if (s->same < 4096) s->same++; }      /* the same on both sides for longer than the filters remember: one is enough */
     else { if (s->same >= 4096) s->c[1] = s->c[0]; s->same = 0; }
+    if (fx_plan[i] == FP_STOP || ((fx_plan[i] & (FP_STOP | FP_ROLL)) == FP_STOP && s->vel <= 0.0f && fxg[i][FX_TAPESTOP] >= 1.0f)) {      /* alone, or standing still: silence goes through the others as silence */
+        PLAT_FAR(fx_tape)(i, l, r);
+        return;
+    }
     PLAT_FAR(fx_run)(i, l, r, spb, s->same < 4096);
 }

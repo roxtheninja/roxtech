@@ -10,7 +10,7 @@ sequences never sound the same twice, an acid bass, four layers that play under 
 - **[The manual](source/docs/ROXTECH-manual.pdf)** (PDF, 25 pages)
 - [Releases](https://github.com/roxtheninja/roxtech/releases): the package and its checksum
 
-1.5.0 has been played on a real FM-1; the newest version, so far, in the simulator. You install it at your own risk; the install page can put M-VAVE's own firmware back. **Back up first** what another firmware
+1.6.0 has been played on a real FM-1; the newest version, so far, in the simulator. You install it at your own risk; the install page can put M-VAVE's own firmware back. **Back up first** what another firmware
 has saved: ROXTECH does not read it, and may write over it.
 
 ## The source
@@ -20,7 +20,8 @@ Everything is in [`source/`](source): the firmware in `source/app`, the sounds i
 
 ## Versions
 
-- **1.6.0**: `source/`, and [Roxtech 1.6.0](Roxtech%201.6.0): the loop's pitch, on its own page
+- **1.6.1**: `source/`, and [Roxtech 1.6.1](Roxtech%201.6.1): TAPE STOP on all the tracks takes half the work
+- **1.6.0**: [Roxtech 1.6.0](Roxtech%201.6.0): the loop's pitch, on its own page
 - **1.5.3**: [Roxtech 1.5.3](Roxtech%201.5.3): LOWPASS and TAPE STOP clean on all the tracks; new lettering
 - **1.5.2**: [Roxtech 1.5.2](Roxtech%201.5.2): effects on many tracks at once no longer break up the sound, and cost less
 - **1.5.1**: [Roxtech 1.5.1](Roxtech%201.5.1): an identity of its own, for The Firmware Hub; it plays and sounds as 1.5.0
