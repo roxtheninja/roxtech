@@ -12,5 +12,6 @@
   "image": "docs/roxtech-screen.png",
   "color": "#39FF14",
   "play": "https://roxtheninja.github.io/roxtech/emu/",
-  "cheat": "https://roxtheninja.github.io/roxtech/ROXTECH-manual.pdf"
+  "cheat": "https://roxtheninja.github.io/roxtech/ROXTECH-manual.pdf",
+  "verify": "hub-cdaee7b1"
 }
