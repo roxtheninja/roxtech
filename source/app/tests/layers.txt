@@ -1,26 +1,56 @@
-# LAYERS: EDIT three times; four levels, they come with the song, are saved, and an empty project has none
+# LAYERS: ENV; SELECT or white 1-4 choose one, two sets of knobs, 13-16 mute; its channel in the mixer; saved with the project; an empty one has none
 wait 2500
 expect song_1 1
 expect layer_0 55
 tap PLAY
 wait 1000
-tap EDIT
-expect page 10
-tap EDIT
-expect page 4
-tap EDIT
+tap ENV
 expect page 14
+expect lay 0
 shot layers
 turn K1 -99
-turn K2 99
-turn K3 5
-turn K4 -99
 expect layer_0 0
+turn SELECT 1
+expect lay 1
+turn K1 99
+turn K3 10
 expect layer_1 100
+expect lyp_11 90
+press SEL
+turn K1 -5
+turn K3 99
+release SEL
+expect lyp_13 30
+expect lyp_15 100
+tapkey w3
+expect lay 3
+turn K1 -99
 expect layer_3 0
+tapkey w1
+tapkey w13
+expect ly_mute 2
+tapkey w13
+expect ly_mute 0
+tapkey w2
+turn K4 9
+press SEL
+tapkey w2
+release SEL
+expect lyp_22 50
 wait 3000
 shot layers-on
+tap ENV
+expect page 9
 tap EDIT
+press SEL
+turn K4 5
+release SEL
+expect ly_vol 90
+tapkey w5
+expect lv_mute 32
+tapkey w5
+expect lv_mute 0
+tap HOME
 expect page 9
 tap PLAY
 wait 1500
@@ -32,6 +62,10 @@ wait 2500
 expect layer_0 0
 expect layer_1 100
 expect layer_3 0
+expect lyp_11 90
+expect lyp_13 30
+expect lyp_15 100
+expect ly_vol 90
 # the bass's second four: the same key again
 tap HOME
 tap HOME
@@ -63,3 +97,5 @@ expect song 12
 release SAVE
 wait 1000
 expect layer_1 0
+expect lyp_11 50
+expect ly_vol 70

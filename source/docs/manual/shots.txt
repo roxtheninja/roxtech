@@ -4,7 +4,11 @@ tap PLAY
 wait 2300
 shot live
 
+press SEL
 tapkey w14
+wait 200
+shot livesel
+release SEL
 wait 5200
 shot build
 wait 4000
@@ -53,18 +57,24 @@ tap EDIT
 wait 600
 shot eq
 tap EDIT
-wait 700
-shot layers
-tap EDIT
 wait 300
 tap ENV
-wait 600
-shot env
+turn SELECT 1
+wait 1500
+shot layers
+press SEL
+wait 200
+shot layers2
+release SEL
 tap ENV
 wait 200
 tap LFO
 wait 600
 shot lfo
+press SEL
+wait 200
+shot env
+release SEL
 tap LFO
 wait 200
 press SEL

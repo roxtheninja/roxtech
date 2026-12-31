@@ -1143,6 +1143,7 @@ static void engine_frame(float *outl, float *outr)
         static uint32_t n;
         if (!(n++ & (LY_CTL - 1u))) ly_look(spb);
         if (ly.on) PLAT_FAR(ly_sum)(lyr);
+        live_meter(LM_LAY, lyr[0] * 2.0f);
     }
 
     /* delay: dotted eighth */

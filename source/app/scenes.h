@@ -145,6 +145,9 @@ static void emblem(int e, int32_t cx, int32_t cy, float r, uint32_t lit, uint16_
             }
         }
         cv_rect(cx - 1, cy - 1, 3, 3, in);
+    } else if (e == NENG) {                  /* the layers: four waves, one over another */
+        for (int k = 0; k < 4; k++)
+            for (int32_t x = -n; x <= n; x++) { const int32_t y = cy - n + 1 + k * (2 * n) / 4 + (int32_t)(1.4f * fm_sin_turns(FRAC((float)x * 0.07f + lk.rot * (float)(2 + k) + (float)k * 0.3f + 8.0f)) + 10.5f) - 10; cv_rect(cx + x, y, 1, 2, k & 1 ? in : c); }
     } else {
         const int fk = e == E_BASS;
         const int32_t h = 2 * n, top = h - 2 - (int32_t)((uint32_t)(h - (fk ? n : 4)) * (8u + lit * 3u / 4u) / 32u);

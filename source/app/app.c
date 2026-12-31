@@ -46,7 +46,7 @@ static uint32_t pc_keys(uint32_t pcs)
 }
 static const char *const NOTE12[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
-enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_ENV, PG_LFO, PG_BASS, PG_DRUM, PG_LIVE, PG_MIX, PG_SEQ, PG_SMP, PG_MIDI, PG_LAY };
+enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_NONE, PG_LFO, PG_BASS, PG_DRUM, PG_LIVE, PG_MIX, PG_SEQ, PG_SMP, PG_MIDI, PG_LAY };
 #define FX_ALL NT                            /* FX page target: break, pad or both */
 #define FX_TAP 350u                          /* shorter than this latches, longer is momentary */
 
@@ -57,7 +57,7 @@ static const char *brk_name(uint32_t i)
 }
 
 static struct {
-    uint8_t page, home, fx_to, eq_to, mod_to, seq_to, smp, alt, help, leg, save, pj, hold;      /* mod_to: the engine ENV and LFO show; alt: SEL tapped, the second set of knobs stays */
+    uint8_t page, home, fx_to, eq_to, mod_to, seq_to, smp, lay, alt, help, leg, save, pj, hold;      /* mod_to: the engine LFO shows; lay: the layer ENV does; alt: SEL tapped, the second set of knobs stays */
     uint32_t keys, btn, msg_until, last_draw;
     uint32_t fx_lat[NT], fx_t[NFK];          /* fx_lat: what is on for each channel, as it is saved (fx_send) */
     uint16_t fx_on, fx_held, fx_ed;          /* a bit an effect: on; its key down; its tracks changed meanwhile */
@@ -87,7 +87,7 @@ static void vers_init(void)
 void app_init(void)
 {
     scenes_init();
-    drums_init(); bass_user_init(); live_init(); sc_type = sc_root = 0; mod_init(); steps_init(); vers_init(); st.seq_on = 1;
+    drums_init(); bass_user_init(); live_init(); ly_init(); sc_type = sc_root = 0; mod_init(); steps_init(); vers_init(); st.seq_on = 1;
     st.slice = -1; st.audition = -1; st.shot = -1;
     for (int k = 0; k < 16; k++) kset[k] = (keyset_t){2, 0, KM_LOOP, 0};
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
@@ -281,7 +281,8 @@ _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit
 /* the drums, in an object of their own: MemCard's save keeps its layout, and each loads without the other */
 #define DRUM_MAGIC 0x31445852u               /* "RXD1" */
 typedef struct { pev_t e[PT_PADS]; uint8_t bars, x[3]; } pks_t;
-static struct { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; } dsv;
+static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol; } dsv;      /* lyp, lyvol: from 1.4.0; an older save stops before them */
+#define DSV_130 ((int)((offsetof(struct dsaved, lyp) + 3u) & ~3u))
 _Static_assert(sizeof dsv <= PLAT_STORE_MAX, "the drums' and sequences' save must fit one object");
 static uint8_t dsv_ok;
 static int same_text(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
@@ -303,6 +304,8 @@ static SMALL void drums_pack(void)
     for (int i = 0; i < NBU; i++) bl_pack(&dsv.bul[i], &bul[i]);
     pks_put(); memcpy(dsv.btk_, btkv, sizeof btkv); memcpy(dsv.vset, vset, sizeof vset);
     for (int i = 0; i < NLY; i++) dsv.vset[V_BREAK][i].rate = ly_v[i];      /* a place LOOPS never used: 1.1.0 wrote 0 there, and its projects open without layers */
+    for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) dsv.lyp[i][k] = ly_p[i][k];
+    dsv.lyvol = ly_vol;
     for (int i = 0; i < 4; i++) { dsv.ver[i] = ver_next[i]; dsv.vdr[i] = vdr[i]; dsv.vbs[i] = vbs[i]; }
     dsv.steps = (uint8_t)((eng_steps & 13u) | (uint32_t)pad_free << 4 | (uint32_t)(brk_snap ^ 1u) << 5);
     for (int i = 0; i < NLOOP; i++) dsv.ltr[i] = loop[i].tr;
@@ -320,7 +323,7 @@ static SMALL void drums_pack(void)
 }
 static void drums_load(int n)                /* what dsv holds, n bytes of it; nothing saved: the factory patterns stay */
 {
-    if (n != (int)sizeof dsv || dsv.magic != DRUM_MAGIC) return;
+    if ((n != (int)sizeof dsv && n != DSV_130) || dsv.magic != DRUM_MAGIC) return;
     dsv_ok = 1;
     memcpy(dpat, dsv.pat, sizeof dpat);
     for (int i = 0; i < NDPAT; i++) for (int t = 0; t < NDR; t++) if (dpat[i][t].len < 1 || dpat[i][t].len > DR_STEPS) dpat[i][t].len = DR_STEPS;
@@ -336,6 +339,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     for (int v = 0; v < NVER; v++) { memcpy(ptkv[v].e, dsv.ptk_[v].e, sizeof dsv.ptk_[v].e); ptkv[v].bars = dsv.ptk_[v].bars; memcpy(ptkv[v].x, dsv.ptk_[v].x, 3); for (int i = 0; i < PT_PADS; i++) mt_salt[v][i] = ptkv[v].e[i].x[0]; }
     memcpy(btkv, dsv.btk_, sizeof btkv); memcpy(vset, dsv.vset, sizeof vset);
     for (int i = 0; i < NLY; i++) ly_v[i] = LIM(dsv.vset[V_BREAK][i].rate);
+    if (n == (int)sizeof dsv) { for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) ly_p[i][k] = LIM(dsv.lyp[i][k]); ly_vol = LIM(dsv.lyvol); }
     eng_steps = dsv.steps & 13u; pad_free = dsv.steps >> 4 & 1u; brk_snap = (uint8_t)((dsv.steps >> 5 & 3u) ^ 1u); if (brk_snap > 2) brk_snap = 1;
     for (uint32_t i = 0; i < NSHOTS; i++) for (int k = 0; k < NSP; k++) smpp[i][k] = LIM(dsv.smpp[i][k]);
     for (int i = 0; i < 4; i++) { ver[i] = ver_next[i] = dsv.ver[i] % NVER; vdr[i] = dsv.vdr[i] % NDPAT; vbs[i] = dsv.vbs[i] % NBASSX; }
@@ -554,7 +558,7 @@ static void page(uint8_t p)                  /* keys already down do not count a
     st.slice = -1;
     if (!ui.hold) st.audition = -1;
     ui.alt = 0;
-    {                                        /* open on the engine you come from; from LIVE: FX and EQ on all, ENV and LFO on the last one */
+    {                                        /* open on the engine you come from; from LIVE: FX and EQ on all, LFO on the last one */
         static const uint8_t TOF[4] = {T_BREAK, T_PAD, T_BASS, T_DRUM};
         const int h = ui.home == PG_BREAK ? 0 : ui.home == PG_PAD ? 1 : ui.home == PG_BASS ? 2 : ui.home == PG_DRUM ? 3 : -1;
         if (p == PG_FX) ui.fx_to = h < 0 ? FX_ALL : TOF[h];
@@ -562,7 +566,7 @@ static void page(uint8_t p)                  /* keys already down do not count a
         if (from == PG_SMP && p == PG_FX) ui.fx_to = T_SHOT;
         if (from == PG_SMP && p == PG_EQ) ui.eq_to = T_SHOT;
         if (p == PG_SEQ && h >= 0) ui.seq_to = (uint8_t)h;
-        if ((p == PG_ENV || p == PG_LFO) && h >= 0 && from != PG_ENV && from != PG_LFO) ui.mod_to = (uint8_t)h;
+        if (p == PG_LFO && h >= 0) ui.mod_to = (uint8_t)h;
     }
     ui.fx_held = 0;
     fx_send();
@@ -592,7 +596,7 @@ static SMALL void new_project(void)
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
     for (uint32_t i = 0; i < NALL; i++) bass_sel[i] = bass_pend[i] = 0;
     bass_vol = 70; bass_oct = 0;
-    for (int i = 0; i < NLY; i++) ly_v[i] = 0;
+    ly_init();
     st.slice = -1; st.audition = -1; st.shot = -1;
     st.brk_vol = 80; st.pad_vol = 70; st.color = 70; st.motion = 30;
     st.bpm = 0.0f; st.space = scene[0].space;
@@ -703,6 +707,13 @@ static const knob_t MK[NENG][2][4] = {       /* ENV and LFO, for every engine */
     {{{"ATTACK", &edr[ED_ATT]}, {"DECAY", &edr[ED_DEC]}, {"TUNE", &edr[ED_TUNE]}, {"PUNCH", &edr[ED_PUNCH]}},
      {{"WOBBLE", &lfm[MB_DRUM][LF_WOB]}, {"TREMOLO", &lfm[MB_DRUM][LF_TREM]}, {"RATE", &lfm[MB_DRUM][LF_RATE]}, {"SWEEP", &lfm[MB_DRUM][LF_SWEEP]}}}};
 static const char *const LYN[NLY] = {"RUMBLE", "DRONE", "PULSE", "STEAM"};
+#define LSPACE(i) {{"REVERB", &ly_p[i][LP_REV]}, {"ECHO", &ly_p[i][LP_ECHO]}, {"PAN", &ly_p[i][LP_PAN]}, {"PUMP", &ly_p[i][LP_PUMP]}}
+static const knob_t LYK[NLY][2][4] = {        /* the layers': what each is, and where it stands */
+    {{{"LEVEL", &ly_v[0]}, {"TUNE", &ly_p[0][LP_A]}, {"LENGTH", &ly_p[0][LP_B]}, {"DIRT", &ly_p[0][LP_C]}}, LSPACE(0)},
+    {{{"LEVEL", &ly_v[1]}, {"TUNE", &ly_p[1][LP_A]}, {"CLASH", &ly_p[1][LP_B]}, {"BITE", &ly_p[1][LP_C]}}, LSPACE(1)},
+    {{{"LEVEL", &ly_v[2]}, {"TUNE", &ly_p[2][LP_A]}, {"LENGTH", &ly_p[2][LP_B]}, {"RATE", &ly_p[2][LP_C]}}, LSPACE(2)},
+    {{{"LEVEL", &ly_v[3]}, {"COLOUR", &ly_p[3][LP_A]}, {"RESO", &ly_p[3][LP_B]}, {"CHOP", &ly_p[3][LP_C]}}, LSPACE(3)}};
+#undef LSPACE
 static const char *const EN[NENG] = {"LOOPS", "SYNTH", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
@@ -1016,7 +1027,12 @@ static void eng_clear(int e)                 /* SEL + REC; again: what was there
     else dr_clear(&dpat[dr_next][dru.trk], ~0u);
     app_say(e == E_DRUM ? DRN[dru.trk] : EN[e], "CLEAR");
 }
-/* ---- LIVE: white keys 1-4 the channels, 5-12 the drums' tracks, 13-15 the build-ups, 16 the cut; black keys the one-shots ---- */
+/* ---- LIVE: white keys 1-4 the channels, 5-12 the drums' tracks, 13-16 the layers, or with SEL the build-ups and the cut; black keys the one-shots ---- */
+static void lay_mute(int i)                  /* one layer, at once. One at 0 comes in at a middling level */
+{
+    if (!ly_v[i]) { ly_v[i] = 45; ly_mute &= (uint8_t)~(1u << i); } else ly_mute ^= (uint8_t)(1u << i);
+    app_say(LYN[i], ly_mute >> i & 1u ? "OFF" : "ON");
+}
 static void live_mute(int i, int wait)       /* a channel; with SEL, at the bar line */
 {
     uint8_t b = (uint8_t)(1u << i);
@@ -1027,6 +1043,14 @@ static void shot_keys(uint32_t down)
 {
     for (uint32_t k = 0; k < NSHOTS; k++)
         if (down >> BK[k] & 1u) { st.shot = (int8_t)k; app_say(SHOTS[k].name, ""); }
+}
+static void lay_keys(uint32_t down, int sel)       /* ENV: white 1-4 which, with SEL as it was made; 13-16 mute, as on LIVE */
+{
+    for (int k = 0; k < NLY; k++) {
+        if (down >> WK[k] & 1u) { ui.lay = (uint8_t)k; if (sel) { ly_reset(k); app_say(LYN[k], "RESET"); } }
+        if (down >> WK[12 + k] & 1u) lay_mute(k);
+    }
+    shot_keys(down);
 }
 /* ---- the samples (ARP): the black keys choose one and play it, the white ones play it at the notes of the scale (D: as it is) ---- */
 static const char *const SMN[2][4] = {{"LEVEL", "TUNE", "LENGTH", "FILTER"}, {"REVERB", "DELAY", "DRIVE", "CHORUS"}};
@@ -1050,7 +1074,8 @@ static void live_keys(uint32_t keys, uint32_t down, int sel)
             uint8_t b = (uint8_t)(1u << (k - 4));
             if (sel && st.playing) { lv_dnext = (uint8_t)((lv_dnext & ~b) | (~dr_mute & b)); lv_dwait ^= b; }
             else { lv_dwait &= (uint8_t)~b; dr_mute ^= b; }
-        } else if (k < 15) {
+        } else if (!sel) lay_mute(k - 12);
+        else if (k < 15) {
             uint8_t kind = (uint8_t)(k - 11);
             if (!st.playing) app_say("PLAY FIRST", "");
             else if (bd_req == kind) bd_req = 0;
@@ -1058,7 +1083,7 @@ static void live_keys(uint32_t keys, uint32_t down, int sel)
             else bd_req = kind;
         }
     }
-    lv_cut = keys >> WK[15] & 1u;
+    if (!(keys >> WK[15] & 1u)) lv_cut = 0; else if (sel && down >> WK[15] & 1u) lv_cut = 1;      /* SEL may go first */
     shot_keys(down);
 }
 
@@ -1153,13 +1178,17 @@ static SMALL void input_run(void)
         if ((ui.btn >> B_SEL & 1u) && !sel && !used && ui.page != PG_GLO) { ui.alt ^= 1u; app_say(ui.alt ? "KNOBS: 2ND SET" : "KNOBS: 1ST SET", ""); }
     }
     const int alt = sel || ui.alt, hm = eng_of(ui.home) >= 0 ? eng_of(ui.home) : E_BREAK;
-    /* the engine the keys and PRESETS work on: the page's own, or the one ENV, LFO or EQ show */
-    const int pe = eng >= 0 ? eng : ui.page == PG_ENV || ui.page == PG_LFO ? ui.mod_to
+    /* the engine the keys and PRESETS work on: the page's own, or the one LFO or EQ show */
+    const int pe = eng >= 0 ? eng : ui.page == PG_LFO ? ui.mod_to
                  : ui.page == PG_EQ && ui.eq_to != FX_ALL && ui.eq_to != T_SHOT ? (ui.eq_to == T_DRUM ? E_DRUM : ui.eq_to) : hm;
     /* on an engine's page: ALGORITHM is its variation (shuffle, chord type, sound, swing), SELECT the length of its steps */
     if ((da || dp || ds) && ui.page == PG_SMP) {      /* the samples' page: SELECT, PRESETS and ALGORITHM walk the list */
         const int32_t d = da + dp + ds;
         ui.smp = (uint8_t)((ui.smp + NSHOTS + (d > 0 ? 1u : NSHOTS - 1u)) % NSHOTS);
+        da = dp = ds = 0;
+    }
+    if ((da || dp || ds) && ui.page == PG_LAY) {      /* the layers': the three of them choose one */
+        ui.lay = (uint8_t)((ui.lay + NLY + (da + dp + ds > 0 ? 1 : -1)) % NLY);
         da = dp = ds = 0;
     }
     if (ui.page == PG_MIDI) { midi_knobs(alt, d1, d2, d3, d4); da = dp = ds = d1 = d2 = d3 = d4 = 0; }
@@ -1274,8 +1303,8 @@ static SMALL void input_run(void)
     }
     if (down & 1u << B_FX) page(ui.page == PG_FX ? ui.home : PG_FX);
     if (down & 1u << B_GLO) { ui.help = 0; ui.leg = LG_MAP; page(PG_GLO); }      /* the legend; again: the machine's figures; then out */
-    if ((down & 1u << B_EDIT) && !sel) page(ui.page == PG_MIX ? PG_EQ : ui.page == PG_EQ ? PG_LAY : ui.page == PG_LAY ? ui.home : PG_MIX);     /* the mixer, the equalizer, the layers, out */
-    if (down & 1u << B_ENV) page(ui.page == PG_ENV ? ui.home : PG_ENV);
+    if ((down & 1u << B_EDIT) && !sel) page(ui.page == PG_MIX ? PG_EQ : ui.page == PG_EQ ? ui.home : PG_MIX);     /* the mixer, the equalizer, out */
+    if (down & 1u << B_ENV) page(ui.page == PG_LAY ? ui.home : PG_LAY);      /* the layers; the engines' envelopes are with their LFO */
     if (down & 1u << B_LFO) page(ui.page == PG_LFO ? ui.home : PG_LFO);
     /* BREAK or PAD: EDIT and GLO keep the keys, SELECT and PRESETS of the one you came from */
     int pad_mode = pe == E_PAD;
@@ -1319,14 +1348,15 @@ static SMALL void input_run(void)
     }
 
     if (!eng_stepping()) dru.step = -1;
-    if (pe != E_BASS || ui.page == PG_FX || ui.page == PG_LIVE || ui.page == PG_MIX || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI) bs_hand = midi_bs;
+    if (pe != E_BASS || ui.page == PG_FX || ui.page == PG_LIVE || ui.page == PG_MIX || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI || ui.page == PG_LAY) bs_hand = midi_bs;
     dr_fill = ui.page == PG_DRUM && (keys >> BK[10] & 1u);
-    if (pe != E_BREAK || eng_stepping() || ui.page == PG_LIVE || ui.page == PG_FX || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIX || ui.page == PG_MIDI) hands_off();
+    if (pe != E_BREAK || eng_stepping() || ui.page == PG_LIVE || ui.page == PG_FX || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIX || ui.page == PG_MIDI || ui.page == PG_LAY) hands_off();
     if (ui.page != PG_LIVE) lv_cut = 0;
     if (ui.page == PG_FX)
         fx_keys(keys);
     else if (ui.page == PG_SEQ) seq_keys(keys & ~ui.keys);
     else if (ui.page == PG_MIDI) { }
+    else if (ui.page == PG_LAY) lay_keys(keys & ~ui.keys, sel);
     else if (ui.page == PG_SMP) smp_keys(keys & ~ui.keys, sel);
     else if (ui.page == PG_LIVE) live_keys(keys, keys & ~ui.keys, btn >> B_SEL & 1u);
     else if (ui.page == PG_MIX) {
@@ -1364,7 +1394,7 @@ static SMALL void input_run(void)
         len_turn(eng, ds);
     } else if (ds && ui.page == PG_SEQ) {
         ui.seq_to = (uint8_t)((ui.seq_to + NENG + (ds > 0 ? 1 : -1)) % NENG);
-    } else if (ds && (ui.page == PG_ENV || ui.page == PG_LFO)) {     /* the engine */
+    } else if (ds && ui.page == PG_LFO) {     /* the engine */
         ui.mod_to = (uint8_t)((ui.mod_to + NENG + (ds > 0 ? 1 : -1)) % NENG);
         st.slice = -1; bs_hand = BU_NONE; if (!ui.hold) st.audition = -1;
     } else if (ds) {
@@ -1377,8 +1407,15 @@ static SMALL void input_run(void)
     }
 
     if (ui.page == PG_LAY) {
-        const int32_t d[NLY] = {d1, d2, d3, d4};
-        for (int k = 0; k < NLY; k++) knob(d[k], &ly_v[k], LYN[k]);
+        const int32_t d[4] = {d1, d2, d3, d4};
+        const knob_t *q = LYK[ui.lay][alt];
+        for (int k = 0; k < 4; k++) if (d[k]) {
+            knob(d[k], q[k].v, q[k].name);
+            char t[8];
+            if (!alt && k == 1 && ui.lay != LY_STEAM) { const int n = (int)ly_semi(ui.lay); t[0] = n < 0 ? '-' : '+'; num(t + 1, n < 0 ? -n : n); app_say("TUNE", t); }      /* in semitones */
+            if (!alt && k == 3 && ui.lay == LY_PULSE) { num(t, (int32_t)ly_every()); cat(t, "/16"); app_say("A HIT EVERY", t); }
+            if (alt && k == 2) { const int n = (int)*q[k].v - 50; num(t, (n < 0 ? -n : n) * 2); app_say(!n ? "PAN: MIDDLE" : n < 0 ? "PAN: LEFT" : "PAN: RIGHT", n ? t : ""); }
+        }
     } else if (ui.page == PG_EQ) {
         const int32_t d[NEQ] = {d1, d2, d3};
         for (int k = 0; k < NEQ; k++)
@@ -1416,8 +1453,8 @@ static SMALL void input_run(void)
             else knob(d[i], q->v, q->name);
         }
         if (eng == E_BASS && !alt && d3 && bs_snd == BS_SUB) app_say("SUB HAS NONE", "");
-    } else if (ui.page == PG_ENV || ui.page == PG_LFO) {     /* the engine's; the second set is the other page's */
-        const knob_t *q = MK[ui.mod_to][(ui.page == PG_LFO) != alt];
+    } else if (ui.page == PG_LFO) {          /* the engine's movement; the second set, its envelope */
+        const knob_t *q = MK[ui.mod_to][!alt];
         const int32_t d[4] = {d1, d2, d3, d4};
         for (int k = 0; k < 4; k++) knob(d[k], q[k].v, q[k].name);
     } else if (ui.page == PG_SMP) {          /* this sample's; the second set: the effects of them all */
@@ -1446,7 +1483,7 @@ static SMALL void input_run(void)
         knob(d3, &lv_echo, "ECHO");
         if (d4) tempo_turn(d4);
     } else if (ui.page == PG_MIX) {
-        if (alt) { knob(d1, &shot_vol, ""); knob(d2, &main_vol, ""); knob(d3, &glue, ""); if (d4) tempo_turn(d4); }
+        if (alt) { knob(d1, &shot_vol, ""); knob(d2, &main_vol, ""); knob(d3, &glue, ""); knob(d4, &ly_vol, ""); }
         else { knob(d1, &st.brk_vol, ""); knob(d2, &st.pad_vol, ""); knob(d3, &bass_vol, ""); knob(d4, &dr_vol, ""); }
     } else if (ui.page == PG_DRUM) {
         if (alt && dru.step < 0) {           /* all the drums */
@@ -1488,7 +1525,7 @@ static SMALL void input_run(void)
             if (eq_v[i][k] != 50) lit |= 1u << B_EDIT;
     if (ui.save && plat_ms() % 600u < 300u) lit |= 1u << B_SAVE;
     if (ui.alt) lit |= 1u << B_SEL;
-    if (ui.page == PG_ENV) lit |= 1u << B_ENV;
+    if (ui.page == PG_LAY) lit |= 1u << B_ENV;
     if (ui.page == PG_LFO) lit |= 1u << B_LFO;
     if (st.rec || pt_rec == 2 || ((rec_arm || pt_rec) && plat_ms() % 300u < 150u)) lit |= 1u << B_REC;
     if (ui.hold) lit |= 1u << B_ARP;
@@ -1553,10 +1590,15 @@ static SMALL void input_run(void)
         if (ui.page == PG_LIVE) {
             for (int t = 0; t < NDR; t++)
                 if (lv_dwait >> t & 1u ? blink : !(dr_mute >> t & 1u)) klit |= 1u << WK[4 + t];
-            for (int i = 1; i <= NBD; i++) if (bd_on == i || (bd_req == i && blink)) klit |= 1u << WK[11 + i];
+            for (int i = 0; i < NLY && !(plat_buttons() >> B_SEL & 1u); i++) if (ly_v[i] && !(ly_mute >> i & 1u)) klit |= 1u << WK[12 + i];
+            if (plat_buttons() >> B_SEL & 1u) for (int i = 1; i <= NBD; i++) if (bd_on == i || (bd_req == i && blink)) klit |= 1u << WK[11 + i];
         }
     }
-    if (ui.page == PG_MIX || ui.page == PG_LAY) lit |= 1u << B_EDIT;
+    if (ui.page == PG_MIX) lit |= 1u << B_EDIT;
+    if (ui.page == PG_LAY) {                 /* the one in hand; the ones that sound */
+        klit = keys | 1u << WK[ui.lay];
+        for (int i = 0; i < NLY; i++) if (ly_v[i] && !(ly_mute >> i & 1u)) klit |= 1u << WK[12 + i];
+    }
     if (ui.page == PG_FX) {                  /* white: what is on; black: where the one in hand goes */
         klit = 0;
         for (int k = 0; k < NFK; k++) if ((ui.fx_on | ui.fx_held) >> k & 1u) klit |= 1u << WK[k];
@@ -1774,7 +1816,7 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
         for (int k = 0; k < 256; k++) { const int i = bl_at(&ptk, k); if (i < 0) continue; if (!w--) { const pev_t *e = &ptk.e[i]; *got = what[3] == 'a' ? k : what[3] == 'l' ? e->len : what[3] == 'd' ? e->key & 255 : what[3] == 'n' ? ch_notes(e->key, iv) : e->key; break; } }
     }
     else if (!strcmp(what, "bl_n")) *got = pt_count(E_BASS); else if (!strcmp(what, "bl_bars")) *got = tk(E_BASS)->bars; else if (!strcmp(what, "bl_fix")) *got = bl_fix(bass_pend[0] % NBASSX);
-    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strncmp(what, "layer_", 6)) *got = ly_v[(what[6] - '0') & 3]; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
+    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strncmp(what, "layer_", 6)) *got = ly_v[(what[6] - '0') & 3]; else if (!strcmp(what, "lay")) *got = ui.lay; else if (!strcmp(what, "ly_mute")) *got = ly_mute; else if (!strcmp(what, "ly_vol")) *got = ly_vol; else if (!strcmp(what, "lv_cut")) *got = lv_cut; else if (!strcmp(what, "bd_req")) *got = bd_req; else if (!strncmp(what, "lyp_", 4)) *got = ly_p[(what[4] - '0') & 3][(what[5] - '0') % NLP]; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
     else if (!strncmp(what, "bl_at", 5) || !strncmp(what, "bl_len", 6) || !strncmp(what, "bl_nt", 5) || !strncmp(what, "bl_fl", 5)) {      /* the line's notes, in order */
         const ptk_t *t = tk(E_BASS);
         int w = what[strlen(what) - 1] - '0';

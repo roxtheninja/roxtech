@@ -155,9 +155,10 @@ static SMALL void draw_header(int32_t o)
     char head[24] = "", count[8] = "REC  4", v[8];
     const char *nm = "";                     /* what is on: the pattern, the break, the pad, the line */
     int wait = 0;
-    if (ui.page == PG_MIDI || ui.page == PG_SMP || ui.page == PG_SEQ || ui.page == PG_ENV || ui.page == PG_LFO) {
-        cat(head, ui.page == PG_MIDI ? "MIDI" : ui.page == PG_SMP ? "SAMPLES" : ui.page == PG_SEQ ? "SEQ" : ui.page == PG_ENV ? "ENV" : "LFO");
-        if (ui.page == PG_ENV || ui.page == PG_LFO) nm = EN[ui.mod_to];
+    if (ui.page == PG_MIDI || ui.page == PG_SMP || ui.page == PG_SEQ || ui.page == PG_LAY || ui.page == PG_LFO) {
+        cat(head, ui.page == PG_MIDI ? "MIDI" : ui.page == PG_SMP ? "SAMPLES" : ui.page == PG_SEQ ? "SEQ" : ui.page == PG_LAY ? "LAYERS" : "ENV/LFO");
+        if (ui.page == PG_LFO) nm = EN[ui.mod_to];
+        if (ui.page == PG_LAY) nm = LYN[ui.lay];
         if (ui.page == PG_SMP) nm = "";
     } else {
         const int h = ui.home == PG_LIVE ? 0 : ui.home == PG_DRUM ? 1 : ui.home == PG_BREAK ? 2 : ui.home == PG_PAD ? 3 : 4;
@@ -198,7 +199,7 @@ static SMALL void draw_header(int32_t o)
     if (ui.hold) { box(216, 2, 3, 1, ICE); box(215, 3, 1, 2, ICE); box(219, 3, 1, 2, ICE); box(214, 5, 7, 2, ICE); }      /* HOLD: a padlock */
 }
 
-/* ---- LIVE: the bench, and under it what sounds, the drums' tracks, the build-ups ---- */
+/* ---- LIVE: the bench, and under it what sounds, the drums' tracks, the layers ---- */
 static int blink(int on, int wait) { return wait && plat_ms() % 300u < 150u ? !on : on; }
 static SMALL void draw_live(int32_t o)
 {
@@ -228,7 +229,16 @@ static SMALL void draw_live(int32_t o)
         chip(x, 108, 27, 13, on ? mixc(PAN0, mixc(HI, ICE, f), f) : DIM1);
         center(x, 109, 27, &FONT_XS, TN[t], on ? (f > 16u ? C_BLACK : INK) : TFAINT);
     }
-    for (int i = 0; i < 4; i++) {
+    const int sel = (int)(plat_buttons() >> B_SEL & 1u);
+    for (int i = 0; i < 4 && !sel; i++) {    /* the layers: what each does now; an empty frame, one that is at 0 */
+        const int32_t x = 2 + i * 59;
+        const int off = ly_mute >> i & 1u || lv_mute >> LM_LAY & 1u, w = (int)(ly_now(i) * 51.0f);
+        if (ly_v[i]) chip(x, 124, 57, 18, off ? DIM1 : PAN0); else frame(x, 124, 57, 18, LINE);
+        center(x, 126, 57, &FONT_S, LYN[i], off || !ly_v[i] ? TFAINT : INK);
+        if (ly_v[i] && !off) { box(x + 3, 139, 51, 2, DIM1); if (w > 0) gh(x + 3, 139, w, 2, 51, RAW(35, 177, 18), ICE); }
+        if (ly_v[i] && off) box(x + 6, 132, 45, 1, TFAINT);
+    }
+    for (int i = 0; i < 4 && sel; i++) {     /* SEL held: the build-ups and the cut */
         const int32_t x = 2 + i * 59;
         const int act = i < 3 ? bd_on == i + 1 : lv_cut, on = i < 3 ? blink(act, bd_req == i + 1) : act;
         if (on) chip(x, 124, 57, 18, HI); else frame(x, 124, 57, 18, LINE);
@@ -678,7 +688,7 @@ static SMALL void draw_smp(int32_t o)
     sweep(0);
 }
 
-/* ---- ENV and LFO: the shape and the movement of an engine, drawn, and its eight knobs ---- */
+/* ---- ENV/LFO: the shape and the movement of an engine, drawn, and its eight knobs. LAYERS: the same page for a layer ---- */
 static SMALL void tabs(const char *const *names, int n, int at, int32_t o)
 {
     const int32_t w = 238 / n;
@@ -701,20 +711,51 @@ static void trace(int32_t x, int32_t y0, int32_t h, const float *v, int n, int m
         was = y;
     }
 }
+static void lay_shape(int l, float *v)       /* a bar of it, as its knobs make it: 113 heights */
+{
+    const float n = (float)ly_v[l] * 0.009f, c = 16.0f / 113.0f, len = ly_x(l, LP_B, -0.05f), ch = (float)ly_p[l][LP_C] * 0.02f;
+    float e = 0.0f;
+    int was = -1;
+    for (int i = 0; i < 113; i++) {
+        const int at = i * 16 / 113, q = at & 3, hit = at != was;
+        const uint32_t h = ly_hash((uint32_t)at + 5u);
+        const float x = (float)i / 113.0f;
+        was = at;
+        if (l == LY_RUMBLE) { if (hit && q) e = q == 1 ? 0.62f : q == 2 ? 1.0f : 0.8f; e *= 1.0f - fm_clampf(0.55f * c * len, 0.0f, 0.5f); v[i] = e * n; }
+        else if (l == LY_PULSE) { if (hit && !((uint32_t)at % ly_every())) e = 0.6f + 0.4f * (float)(h & 255u) / 255.0f; e *= 1.0f - fm_clampf(0.95f * c * len, 0.0f, 0.5f); v[i] = e * n; }
+        else if (l == LY_STEAM) { if (hit) { e = 0.3f + 0.7f * (float)(h & 255u) / 255.0f; if (ch < 1.0f) e = 1.0f - ch * (1.0f - e); else if ((float)(h >> 8 & 255u) < (ch - 1.0f) * 170.0f) e = 0.0f; } v[i] = e * n * (0.82f + 0.18f * fm_sin_turns(FRAC(x * (5.0f + (float)ly_p[l][LP_A] * 0.4f)))); }
+        else { const float b = 0.3f * ly_x(l, LP_C, 0.03f); v[i] = n * (0.5f + 0.24f * fm_sin_turns(FRAC(x * 6.0f + 0.12f * b * fm_sin_turns(FRAC(x * 17.0f)))) + 0.24f * fm_sin_turns(FRAC(x * (6.0f + (float)ly_p[l][LP_B] * 0.06f)))); }
+    }
+}
 static SMALL void draw_mod(int32_t o)
 {
     (void)o;
-    const int half = (ui.page == PG_LFO) != ((plat_buttons() >> B_SEL & 1u) || ui.alt), e = ui.mod_to;
-    tabs(EN, NENG, e, 0);
+    const int lay = ui.page == PG_LAY, alt = (plat_buttons() >> B_SEL & 1u) || ui.alt, half = lay ? alt : !alt, e = lay ? ui.lay : ui.mod_to;
+    if (lay) {
+        tabs(LYN, NLY, e, 0);
+        for (int i = 0; i < NLY; i++) if (!ly_v[i] || ly_mute >> i & 1u || lv_mute >> LM_LAY & 1u) box(10 + i * 59, 10, 40, 1, i == e ? C_BLACK : SOFT);      /* struck out: it is not heard */
+    } else tabs(EN, NENG, e, 0);
     for (int h = 0; h < 2; h++) {
         const int32_t x = 4 + h * 119;
         const int me = h == half;
-        const knob_t *q = MK[e][h];
+        const knob_t *q = lay ? LYK[e][h] : MK[e][h];
         box(x, 23, 113, 46, me ? PAN1 : C_BLACK);
         for (int i = 0; i < 5; i++) box(x + i * 28, 23, 1, i ? 46 : 46, DIM1);
         box(x, 69, 113, 1, me ? HI : LINE);
         for (int k = 0; k < 4; k++) if (dry) note(*q[k].v, (uint32_t)k);
-        if (!dry) {
+        if (lay && !dry) {
+            float *const v = scr;
+            if (!h) {
+                lay_shape(e, v);
+                trace(x, 26, 42, v, 113, me);
+                if (st.playing) { const int32_t a = (int32_t)(((float)((uint32_t)(song >> 32) & 15u) + (float)((uint32_t)song >> 24) / 256.0f) * 7.0f); star(x + a, 26 + (int32_t)((1.0f - fm_clampf(v[a], 0.0f, 1.0f)) * 40.0f), ICE, 32); }
+            } else for (int i = 0; i < NLY; i++) {      /* the four of them, as they sound */
+                const int off = !ly_v[i] || ly_mute >> i & 1u;
+                tube(x + 15 + i * 28, 66, 6, 40, ly_v[i] ? 0.08f + 0.9f * ly_now(i) : 0.0f, lk.road * 0.25f, i == e ? 22u : 8u, off, (uint32_t)i);
+                if (i == e) box(x + 8 + i * 28, 67, 14, 2, ICE);
+            }
+        } else if (lay) { if (st.playing) note(plat_ms() / 50u, 3u); note(ly_mute, (uint32_t)e); for (int i = 0; i < NLY; i++) note(ly_v[i], 4u); }
+        else if (!dry) {
             float *const v = scr;
             if (!h) {                        /* up, and down: attack, and decay or release; the bass: its filter's */
                 const float a = e == E_BASS ? 0.0f : (float)*q[0].v * 0.35f, d = 6.0f + (float)*q[e == E_BASS ? 3 : 1].v * 0.75f, top = e == E_BASS ? 0.25f + (float)*q[2].v * 0.0065f : 0.92f, lo = e == E_BASS ? (float)*q[0].v * 0.003f : 0.0f;
@@ -727,7 +768,7 @@ static SMALL void draw_mod(int32_t o)
             trace(x, 26, 42, v, 113, me);
             if (me) for (int i = 0; i < 3; i++) { const int32_t a = h ? 14 + i * 42 : i ? 30 + i * 30 : 4 + (int32_t)(e == E_BASS ? 0.0f : (float)*q[0].v * 0.35f); star(x + a, 26 + (int32_t)((1.0f - v[a]) * 40.0f), ICE, 32); }
         } else if (h) note(plat_ms() / 50u, 3u);
-        ps_right(x + 109, 24, &FONT_XS, h ? "LFO" : "ENV", me ? INK : SOFT);
+        if (!lay) ps_right(x + 109, 24, &FONT_XS, h ? "LFO" : "ENV", me ? INK : SOFT);
         for (int k = 0; k < 4; k++) {
             const int32_t y = 72 + k * 18;
             char t[8];
@@ -782,14 +823,22 @@ static SMALL void draw_live_strip(void)            /* the tempo, large */
     num(t, (int32_t)(st.bpm + 0.5f));
     const int32_t x = big_text(4, 6, t, 0, INK);
     ps_text(x + 3, 17, &FONT_XS, "BPM", st.playing ? HI : SOFT);
-    t[0] = 0; cat(t, "BUILD "); num(t + 6, bd_bars); cat(t, bd_bars == 1 ? " BAR" : " BARS");
-    ps_right(234, 3, &FONT_S, t, INK);
+    static const char *const BN[3] = {"ROLL", "SWEEP", "FULL"};
+    char v[8];
+    t[0] = 0;
+    if (lv_cut) cat(t, "CUT");
+    else if (bd_on) { cat(t, BN[bd_on - 1]); cat(t, " "); num(v, bd_len > bd_done ? bd_len - bd_done : 0); cat(t, v); }      /* the bars left */
+    else if (bd_req) cat(t, BN[bd_req - 1]);
+    else { cat(t, "BUILD "); num(t + 6, bd_bars); cat(t, bd_bars == 1 ? " BAR" : " BARS"); }
+    if (bd_on || lv_cut || !bd_req || plat_ms() % 300u < 150u) ps_right(234, 3, &FONT_S, t, bd_on || lv_cut ? HI : INK);
+    if (bd_on) { box(154, 18, 80, 2, DIM0); box(154, 18, (int32_t)(80.0f * bd_p), 2, ICE); }
+    ps_text(x + 30, 22, &FONT_XS, "SEL: BUILD", TFAINT);
     ps_text(x + 30, 5, &FONT_XS, brk_name(st.scn_next), st.scn_next == st.scn ? SOFT : HI);
 }
 static int is_mid(const char *n)             /* its zero is in the middle */
 {
-    static const char *const M[5] = {"FILTER", "TUNE", "PITCH", "ALL FILT", "OFFSET"};
-    for (int i = 0; i < 5; i++) if (same_text(n, M[i])) return 1;
+    static const char *const M[6] = {"FILTER", "TUNE", "PITCH", "ALL FILT", "OFFSET", "PAN"};
+    for (int i = 0; i < 6; i++) if (same_text(n, M[i])) return 1;
     return 0;
 }
 static SMALL void draw_foot(int32_t o)
@@ -812,9 +861,13 @@ static SMALL void draw_foot(int32_t o)
         hint(6, 2, "FOLLOW: USB OR MIDI JACK");
         hint(6, 12, "SEND: OVER USB ONLY");
         hint(6, 22, "SEL: CHANNELS    SEQ: OUT");
-    } else {                                 /* ENV, LFO */
+    } else if (ui.page == PG_LAY) {
+        hint(6, 2, sel ? "SELECT: LAYER    SEL: SOUND KNOBS" : "SELECT: LAYER    SEL: SPACE KNOBS");
+        hint(6, 12, "WHITE 1-4: LAYER    13-16: MUTE");
+        hint(6, 22, "SEL+WHITE 1-4: RESET    ENV: OUT");
+    } else {                                 /* ENV/LFO */
         hint(6, 4, "SELECT: ENGINE");
-        hint(6, 16, ui.page == PG_LFO ? "SEL: ENV KNOBS    KEYS: PLAY IT" : "SEL: LFO KNOBS    KEYS: PLAY IT");
+        hint(6, 16, sel ? "SEL: LFO KNOBS    KEYS: PLAY IT" : "SEL: ENV KNOBS    KEYS: PLAY IT");
     }
     if (IS_HOME(ui.page))                    /* where HOME goes */
         ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: SYNTH" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
@@ -833,7 +886,7 @@ static SMALL void draw_foot(int32_t o)
             KN[i] = i ? LN[i] : kl_name(q->len); v[i] = kv[i];
         }
         else if (own) { KN[i] = EK[e][sel][i].name; v[i] = EK[e][sel][i].v ? *EK[e][sel][i].v : -1; }
-        else if (ui.page == PG_ENV || ui.page == PG_LFO) { const knob_t *q = &MK[ui.mod_to][(ui.page == PG_LFO) != sel][i]; KN[i] = q->name; v[i] = *q->v; }
+        else if (ui.page == PG_LFO || ui.page == PG_LAY) { const knob_t *q = ui.page == PG_LAY ? &LYK[ui.lay][sel][i] : &MK[ui.mod_to][!sel][i]; KN[i] = q->name; v[i] = *q->v; }
         else if (ui.page == PG_SMP) {
             static const uint8_t A[4] = {AM_REVERB, AM_DELAY, AM_DRIVE, AM_CHORUS};
             KN[i] = SMN[sel][i]; v[i] = sel ? fx_am[T_SHOT][A[i]] : smpp[ui.smp][i];
@@ -897,37 +950,37 @@ static SMALL void draw_menu(void)
 }
 
 /* ---- the pages that take the whole screen, in two halves: o is 0, or -120 for the lower one ---- */
-static SMALL void draw_mix(int32_t o)              /* five channels and the whole, each with its meter */
+static SMALL void draw_mix(int32_t o)              /* six channels and the whole, each with its meter */
 {
-    static const char *const N[6] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL", "MAIN"}, *const K[6] = {"K1", "K2", "K3", "K4", "S+K1", "S+K2"};
-    const uint8_t v[6] = {st.brk_vol, st.pad_vol, bass_vol, dr_vol, shot_vol, main_vol};
+    static const char *const N[7] = {"LOOPS", "SYNTH", "BASS", "DRUMS", "SAMPL", "LAYER", "MAIN"}, *const K[7] = {"K1", "K2", "K3", "K4", "S+K1", "S+K4", "S+K2"};
+    const uint8_t v[7] = {st.brk_vol, st.pad_vol, bass_vol, dr_vol, shot_vol, ly_vol, main_vol};
     char t[8];
     (void)title(o + 5, "MIXER");
     ps_right(234, o + 7, &FONT_XS, "EDIT: EQUALIZER", SOFT);
     box(0, o + 21, 240, 1, LINE);
-    for (int i = 0; i < 6; i++) {
-        const int32_t x = 3 + i * 40, h = v[i] * 126 / 100, fy = o + 170 - h;
+    for (int i = 0; i < 7; i++) {
+        const int32_t x = 3 + i * 34, h = v[i] * 126 / 100, fy = o + 170 - h;
         const int off = i < NLM && (lv_mute >> i & 1u), lit = blink(off, i < NLM && (lv_wait >> i & 1u));
-        if (i) box(x - 4, o + 26, 1, 206, DIM1);
+        if (i) box(x - 3, o + 26, 1, 206, DIM1);
         num(t, v[i]);
         ps_text(x, o + 25, &FONT_S, t, off ? TFAINT : heat((uint32_t)v[i] * 24u / 100u + 8u));
-        box(x, o + 42, 19, 128, PAN1);
-        for (int k = 0; k < 6; k++) box(x, o + 44 + k * 25, 19, 1, DIM0);
-        if (off) gr(x, fy, 19, h, LINE, DIM1); else gr(x, fy, 19, h, i == 5 ? ICE : mixc(HI, ICE, 6), RAW(22, 131, 13));      /* the fader */
-        box(x - 1, fy - 1, 21, 3, off ? SOFT : C_WHITE);
+        box(x, o + 42, 17, 128, PAN1);
+        for (int k = 0; k < 6; k++) box(x, o + 44 + k * 25, 17, 1, DIM0);
+        if (off) gr(x, fy, 17, h, LINE, DIM1); else gr(x, fy, 17, h, i == 6 ? ICE : mixc(HI, ICE, 6), RAW(22, 131, 13));      /* the fader */
+        box(x - 1, fy - 1, 19, 3, off ? SOFT : C_WHITE);
         if (i < NLM) {                       /* the meter: lamps, and where it has been */
             const int n = off ? 0 : (int)(lk.lv[i] * 25.0f + 0.5f), top = (int)(lk.pk[i] * 25.0f + 0.5f);
-            for (int k = 0; k < 25; k++) box(x + 23, o + 166 - k * 5, 8, 4, k < n ? heat((uint32_t)k * 32u / 24u) : k == top - 1 && !off ? HI : DIM1);
+            for (int k = 0; k < 25; k++) box(x + 20, o + 166 - k * 5, 8, 4, k < n ? heat((uint32_t)k * 32u / 24u) : k == top - 1 && !off ? HI : DIM1);
         } else {                             /* MAIN: what GLUE holds back, half a dB a lamp, from the top */
             const int n = (int)(lk.gr * 2.0f + 0.5f);
-            for (int k = 0; k < 25; k++) box(x + 23, o + 46 + k * 5, 8, 4, k < n ? ICE : DIM1);
+            for (int k = 0; k < 25; k++) box(x + 20, o + 46 + k * 5, 8, 4, k < n ? ICE : DIM1);
             num(t, glue);
-            chip(x, o + 203, 34, 23, PAN0);
-            center(x, o + 204, 34, &FONT_XS, "GLUE", glue ? HI : TFAINT); center(x, o + 214, 34, &FONT_XS, glue ? t : "OFF", glue ? C_WHITE : TFAINT);
+            chip(x - 1, o + 203, 33, 23, PAN0);
+            center(x, o + 204, 31, &FONT_XS, "GLUE", glue ? HI : TFAINT); center(x, o + 214, 31, &FONT_XS, glue ? t : "OFF", glue ? C_WHITE : TFAINT);
             ps_text(x, o + 229, &FONT_XS, "S+K3", TFAINT);
         }
         ps_text(x, o + 175, &FONT_XS, N[i], off ? TFAINT : INK);
-        if (i < NLM) { chip(x, o + 190, 33, 15, lit ? ICE : PAN0); center(x, o + 192, 33, &FONT_XS, "MUTE", lit ? C_BLACK : TFAINT); emblem(i < 4 ? i : 0, x + 16, o + 219, 7.0f + lk.lv[i] * 3.0f, (uint32_t)(lk.lv[i] * 32.0f), off ? LINE : HI); }
+        if (i < NLM) { chip(x - 1, o + 190, 32, 15, lit ? ICE : PAN0); center(x, o + 192, 30, &FONT_XS, "MUTE", lit ? C_BLACK : TFAINT); emblem(i < 4 ? i : i == LM_LAY ? NENG : 0, x + 15, o + 219, 7.0f + lk.lv[i] * 3.0f, (uint32_t)(lk.lv[i] * 32.0f), off ? LINE : HI); }
         ps_text(x, o + (i < NLM ? 229 : 190), &FONT_XS, K[i], TFAINT);
     }
     sweep(o);
@@ -965,29 +1018,7 @@ static void draw_eq(int32_t o)               /* the curve the four knobs make; A
     for (int k = 0; k < 4; k++) dial_col(k, o + 166, N[k], v[k] * 10, v[k], 1, SOFT);
     box(0, o + 203, 240, 1, LINE);
     hint(6, o + 209, "K1-K4: LOW MID HIGH FILTER");
-    hint(6, o + 222, "SELECT: TRACK  50: FLAT    EDIT: LAYERS");
-    sweep(o);
-}
-static SMALL void draw_lay(int32_t o)              /* four layers, a knob each: how much, and what it is doing now */
-{
-    static const char *const SAY[NLY] = {"THE KICK'S BIG ROOM", "METAL THAT HUMS", "THREES OVER THE FOUR", "AIR, BROKEN UP"};
-    char t[8];
-    (void)title(o + 5, "LAYERS");
-    ps_right(234, o + 7, &FONT_XS, "UNDER THE REST", SOFT);
-    box(0, o + 21, 240, 1, LINE);
-    for (int i = 0; i < NLY; i++) {
-        const int32_t y = o + 26 + i * 47;
-        const int v = ly_v[i], n = (v * 30 + 50) / 100, now = st.playing ? (int)(ly.g[i] * (i == LY_RUMBLE ? 100.0f : i == LY_DRONE ? 260.0f : i == LY_PULSE ? 150.0f : 145.0f) + 0.5f) : 0;
-        chip(3, y, 234, 43, PAN0);
-        t[0] = 'K'; t[1] = (char)('1' + i); t[2] = 0;
-        ps_text(9, y + 5, &FONT_XS, t, TFAINT);
-        ps_text(30, y + 3, &FONT_S, LYN[i], v ? C_WHITE : SOFT);
-        ps_right(200, y + 5, &FONT_XS, SAY[i], v ? SOFT : TFAINT);
-        num(t, v);
-        ps_right(232, y + 3, &FONT_S, v ? t : "OFF", v ? HI : TFAINT);
-        for (int k = 0; k < 30; k++) box(15 + k * 7, y + 23, 5, 14, k < n ? (k < now ? C_WHITE : heat((uint32_t)k * 20u / 29u + 8u)) : DIM1);
-    }
-    hint(6, o + 222, "K1-K4: HOW MUCH   0: OFF    EDIT: OUT");
+    hint(6, o + 222, "SELECT: TRACK    50: FLAT    EDIT: OUT");
     sweep(o);
 }
 static SMALL void fx_sign(int k, int32_t x, int32_t y, uint16_t c)      /* what an effect does, in a line: 12 heights, 0 up .. 9 down */
@@ -1219,7 +1250,7 @@ static void theme(void)                      /* each page a green of its own */
 {
     static const uint16_t H[5] = {RAW(83, 255, 34), RAW(121, 255, 59), RAW(128, 255, 81), RAW(87, 255, 26), RAW(106, 255, 41)};
     const int flat = ui.page == PG_FX || ui.page == PG_EQ || ui.page == PG_LAY || ui.page == PG_GLO || ui.page == PG_SEQ || ui.page == PG_SMP || ui.page == PG_MIDI;
-    const int k = flat ? 3 : ui.page == PG_ENV || ui.page == PG_LFO ? ui.mod_to : ui.home == PG_PAD ? 1 : ui.home == PG_BASS ? 2 : ui.home == PG_DRUM ? 3 : ui.home == PG_LIVE ? 4 : 0;
+    const int k = flat ? 3 : ui.page == PG_LFO ? ui.mod_to : ui.home == PG_PAD ? 1 : ui.home == PG_BASS ? 2 : ui.home == PG_DRUM ? 3 : ui.home == PG_LIVE ? 4 : 0;
     INK = ICE; HI = H[k]; SOFT = RAW(124, 200, 89); LINE = RAW(21, 81, 15); TFAINT = RAW(65, 133, 47); DIM0 = RAW(11, 50, 9); DIM1 = RAW(4, 21, 3);
     static const uint16_t S[9] = {RAW(3, 17, 2), RAW(7, 42, 6), RAW(15, 88, 10), RAW(29, 147, 15), RAW(51, 207, 21), RAW(86, 255, 34), RAW(133, 255, 71), RAW(181, 255, 128), RAW(222, 255, 190)};
     memcpy(SHD, S, sizeof SHD);
@@ -1236,10 +1267,10 @@ static void draw(void)
 {
     theme();
     look_tick();
-    const int whole = ui.pj || ui.page == PG_FX || ui.page == PG_GLO || ui.page == PG_EQ || ui.page == PG_LAY || ui.page == PG_MIX;
+    const int whole = ui.pj || ui.page == PG_FX || ui.page == PG_GLO || ui.page == PG_EQ || ui.page == PG_MIX;
     look_mode((uint8_t)(1 + whole));
     if (whole) {
-        void (*const f)(int32_t) = ui.pj ? draw_proj : ui.page == PG_FX ? draw_fx : ui.page == PG_GLO ? draw_glo : ui.page == PG_EQ ? draw_eq : ui.page == PG_LAY ? draw_lay : draw_mix;
+        void (*const f)(int32_t) = ui.pj ? draw_proj : ui.page == PG_FX ? draw_fx : ui.page == PG_GLO ? draw_glo : ui.page == PG_EQ ? draw_eq : draw_mix;
         strip(0, 0, 120, 0, f, 0);
         if (hands_moved()) return;
         strip(1, 120, 120, -120, f, 0);

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* MemCard live: mutes, build-ups, the master filter and echo, and the mixer's levels. Included by engine.h after drums.h. */
-enum { LM_BREAK, LM_PAD, LM_BASS, LM_DRUM, LM_FX, NLM };
+enum { LM_BREAK, LM_PAD, LM_BASS, LM_DRUM, LM_FX, LM_LAY, NLM };
 static volatile uint8_t lv_mute, lv_next, lv_wait;       /* a bit a channel: silent; what it becomes at the bar line, and which wait for it */
 static volatile uint8_t lv_dnext, lv_dwait;              /* the same for the drums' tracks */
 static volatile uint8_t lv_filt = 50, lv_echo, lv_cut;   /* the master's DJ filter, its echo send; CUT is held */
@@ -9,7 +9,7 @@ static volatile uint8_t shot_vol = 50, main_vol = 70;    /* the mixer: the one-s
 static volatile uint8_t glue = GLUE_DEF;                 /* the compressor on the whole: 0 is not there at all */
 static volatile float glue_gr;                           /* what it takes away, in dB: for the mixer's lamps */
 static float glue_am, glue_sc = 1.0f;                    /* GLUE as it is now, gliding to the knob; the kick's gap, a gain */
-static float lv_g[NLM] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, lv_cg = 1.0f;
+static float lv_g[NLM] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, lv_cg = 1.0f;
 static volatile float lv_pk[NLM];                        /* the meters */
 
 enum { BD_ROLL, BD_SWEEP, BD_FULL, NBD };
